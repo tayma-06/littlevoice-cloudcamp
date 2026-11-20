@@ -53,7 +53,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/status":
-            self.respond(200, {"ollama_ready": model_ready(), "model": MODEL})
+            ready = model_ready()
+            self.respond(200, {
+                "ollama_ready": ready,
+                "model": MODEL,
+                "mode": "model_backed" if ready else "retrieval_only",
+            })
             return
         super().do_GET()
 
@@ -89,7 +94,7 @@ class Handler(SimpleHTTPRequestHandler):
                         "context": str(c.get("context", ""))[:80],
                     }
             if not allowed:
-                self.respond(200, {"ids": [], "source": "no_verified_candidates"})
+                self.respond(200, {"ids": [], "source": "no_verified_candidates", "mode": "retrieval_only"})
                 return
             if not model_ready():
                 self.respond(503, {"error": "Local model unavailable"})
@@ -107,11 +112,13 @@ class Handler(SimpleHTTPRequestHandler):
                          "format": "json", "options": {"temperature": 0, "num_predict": 120}}, timeout=35)
             text = reply.get("response", "{}")
             obj = json.loads(text)
+            if not isinstance(obj, dict):
+                raise ValueError("Model output was not a JSON object")
             ids = obj.get("ids", [])
             if not isinstance(ids, list):
                 ids = []
             ids = list(dict.fromkeys(x for x in ids if isinstance(x, str) and x in allowed))[:3]
-            self.respond(200, {"ids": ids, "source": "ollama_cannot_create_new_meaning"})
+            self.respond(200, {"ids": ids, "source": "ollama_cannot_create_new_meaning", "mode": "model_backed"})
         except (OSError, URLError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
             self.respond(502, {"error": "Inference unavailable", "reason": type(exc).__name__})
 

@@ -24,6 +24,22 @@ python -m http.server 8080
 
 **Important:** This is a working *interactive prototype*, not a clinically evaluated AI product. The public static demonstration uses approximate string matching/retrieval and rule-based activity templates. It does not falsely pretend to run speech recognition or an online LLM. Some browsers support microphone transcription, others do not. No real child data should be entered.
 
+## Tests
+
+No dependencies required. From this folder:
+
+```bash
+node --test tests/smoke.test.js
+```
+
+The suite covers navigation, retrieval, confirmation, abstention, caregiver approval/removal, stories, routines, play, docs, responsive CSS, the AI adapter constraints and static deployment config. See `CLOUDCAMP_PROOF.md` for actual results.
+
+## GitHub and deployment
+
+Repository: https://github.com/tayma-06/littlevoice-cloudcamp
+
+`netlify.toml` publishes `PUBLIC_SITE` with no build command. The `/docs` rewrite is in `PUBLIC_SITE/_redirects`. To deploy from the CLI, run `netlify login` once, then `netlify deploy --prod --dir=PUBLIC_SITE` (or import the GitHub repository in Netlify and accept the detected `netlify.toml` settings). The hosted site is static retrieval-only; local Ollama is separate.
+
 ## Optional: real local Qwen model (no paid API key)
 
 This add-on uses the Python standard library and a locally installed Ollama model. The LLM may only rank existing approved candidate IDs; it is not allowed to invent meanings.
