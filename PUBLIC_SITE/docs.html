@@ -3,34 +3,50 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#060607"/>
 <meta name="description" content="LittleVoice architecture, AI disclosure, responsible-design notes and demo instructions for CloudCamp."/>
 <title>LittleVoice /docs — Architecture and disclosure</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"/>
 <style>
-:root{--ink:#342a42;--muted:#6d6378;--purple:#52356f;--cream:#fffaf3;--yellow:#ffdc73;--peach:#ffd9ca;--mint:#d9f3e9;--line:#e9e0ec}
-*{box-sizing:border-box}body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);margin:0;background:radial-gradient(circle at 90% 0,#fff1d6 0,transparent 320px),#fbf9f6;line-height:1.7}
-main{max-width:940px;margin:auto;padding:36px 22px 90px}a{color:#573979}a:focus-visible{outline:3px solid #b687e6;outline-offset:3px}
-header{background:linear-gradient(135deg,#eee4f7,#fff3d9);border-radius:28px;padding:32px 36px;margin-bottom:26px;box-shadow:0 16px 40px #5a3c7418}
-header h1{font-size:clamp(32px,5vw,44px);letter-spacing:-1.5px;line-height:1.1;margin:10px 0}h2{font-size:22px;letter-spacing:-.5px;margin-top:38px}p,li{font-size:14px;color:var(--muted)}
-.tag{display:inline-block;background:#fff0c7;color:#80632b;padding:6px 12px;border-radius:40px;font-size:11px;font-weight:800}
-.panel{border:1px solid var(--line);background:#fff;border-radius:20px;padding:20px 22px;margin:14px 0;box-shadow:0 8px 24px #5a3c7409}
-.ok{color:#267454;font-weight:750}.partial{color:#9a6528;font-weight:750}.no{color:#a24b4b;font-weight:750}
-table{border-collapse:collapse;width:100%;font-size:13px;background:#fff;border-radius:16px;overflow:hidden}td,th{border:1px solid #e9e1ea;padding:11px 13px;text-align:left;vertical-align:top}th{background:#f3ecf7}
-code{background:#f4eef5;padding:2px 6px;border-radius:5px;font-size:12px}small{color:#908696}.back{display:inline-block;margin-bottom:18px;font-weight:800;text-decoration:none}
-.flow{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:stretch;margin:16px 0}
-.step{border:1px solid #e6dced;background:#fff;border-radius:15px;padding:14px;text-align:center;font-size:12px;font-weight:750;box-shadow:0 5px 14px #5a3c7408}
-.step b{display:block;font-size:21px;margin-bottom:5px}.arrow{text-align:center;color:#a282b5;font-size:24px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.callout{background:#fff7e5;border:1px solid #f0dfb8;border-radius:16px;padding:15px 18px;font-size:13px;color:#7b633d}
-ol,ul{padding-left:20px}li{margin:6px 0}
-@media(max-width:540px){header{padding:24px}main{padding:24px 14px 70px}table{font-size:12px}td,th{padding:8px}}
+:root{--midnight:#060607;--graphite:#4e514d;--sage:#94a994;--teal:#64b6ad;--orange:#e6901a;--cream:#e5ddbf;--coral:#d62c17;--indigo:#4c4cad;--ink:#f5f1e6;--muted:#b9c0b6;--line:#2a2d29;--panel:#101210}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 90% -10%,#4c4cad55 0,transparent 360px),radial-gradient(circle at 0 30%,#64b6ad22 0,transparent 340px),var(--midnight);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans Bengali","Nirmala UI",sans-serif;line-height:1.7}
+main{max-width:1040px;margin:auto;padding:32px 20px 90px}
+a{color:var(--teal)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:20px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:#121512;color:var(--cream);font-weight:800;text-decoration:none}
+header{background:linear-gradient(135deg,#151912,#101714);border:1px solid var(--line);border-radius:28px;padding:34px 38px;margin-bottom:24px;box-shadow:0 18px 50px #0009}
+h1{font-size:clamp(34px,6vw,54px);letter-spacing:-2px;line-height:1.05;margin:12px 0 14px}
+h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.6px;margin:42px 0 12px;color:var(--cream)}
+p,li,td,th{font-size:15px}
+p,li{color:var(--muted)}
+.tag{display:inline-block;background:var(--orange);color:#1b0e00;padding:7px 13px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.08em}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:20px 22px;margin:14px 0}
+.panel strong{color:var(--ink)}
+.ok{color:var(--teal);font-weight:800}
+.partial{color:var(--orange);font-weight:800}
+.no{color:#ff7462;font-weight:800}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#0c0e0c;border-radius:18px;overflow:hidden}
+td,th{border:1px solid var(--line);padding:12px 14px;text-align:left;vertical-align:top;color:var(--muted)}
+th{background:#171a16;color:var(--cream)}
+code{background:#1c201b;color:var(--cream);padding:2px 6px;border-radius:6px;font-size:12px}
+small{color:#9aa195}
+.flow{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));align-items:stretch;margin:16px 0}
+.step{border:1px solid var(--line);background:#121512;border-radius:16px;padding:14px;text-align:center;font-size:12px;font-weight:750;color:var(--cream)}
+.step b{display:block;font-size:20px;margin-bottom:5px;color:var(--teal)}
+.arrow{text-align:center;color:var(--sage);font-size:24px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.callout{background:#241a08;border:1px solid #6d4a12;border-radius:16px;padding:15px 18px;color:#f2d39b}
+ol,ul{padding-left:22px}
+li{margin:7px 0}
+@media(max-width:540px){header{padding:24px}main{padding:24px 14px 70px}table{font-size:12px}td,th{padding:9px}}
 </style>
 </head>
 <body>
 <main>
 <a class="back" href="index.html">← Open the LittleVoice demo</a>
 <header>
-<span class="tag">CLOUDCAMP • HONEST TECHNICAL DISCLOSURE</span>
+<span class="tag">CLOUDCAMP · HONEST TECHNICAL DISCLOSURE</span>
 <h1>LittleVoice /docs</h1>
 <p>LittleVoice is a child-led communication practice prototype. It suggests <em>possible</em> meanings from caregiver-approved examples, then lets the child confirm or reject. This page describes what is actually implemented, what runs only locally, and what is still proposed.</p>
 </header>
@@ -39,49 +55,50 @@ ol,ul{padding-left:20px}li{margin:6px 0}
 <p>Some children communicate with unclear speech, partial words, pictures or gestures. Fixed communication boards may not include the expressions a child actually uses. LittleVoice explores a conservative loop: retrieve similar approved examples, offer a small set of candidates, require child confirmation, and let a caregiver review new pairs before they become approved vocabulary.</p>
 
 <h2>02 — The four learning modules</h2>
+<p>The four child-facing learning modules are supported by a separate caregiver workspace.</p>
 <table>
 <tr><th>Module</th><th>What the demo does</th><th>Status</th></tr>
-<tr><td><strong>Understand Me</strong></td><td>Type or dictate a short sample; retrieve up to three approved candidate meanings; child confirms, rejects, or chooses “None of these”; only a confirmed message is spoken aloud.</td><td class="ok">Working</td></tr>
-<tr><td><strong>Caregiver Space</strong></td><td>Review child-confirmed examples, approve or dismiss them, add verified fictional samples, remove samples, and view sample activity counters and vocabulary mix.</td><td class="ok">Working simulation, browser-local</td></tr>
-<tr><td><strong>Tell a Story</strong></td><td>Choose a character and setting, make three interactive choices, see a coherent templated story, and read it aloud with browser speech synthesis.</td><td class="ok">Working</td></tr>
-<tr><td><strong>Everyday Adventures</strong></td><td>Three guided routines (school bag, snack, going outside) with step checklists, progress bars, and practice phrases that can be spoken.</td><td class="ok">Working</td></tr>
-<tr><td><strong>Play Together</strong></td><td>Turn-taking dialogue rounds with communication-choice practice and spoken responses.</td><td class="ok">Working</td></tr>
+<tr><td><strong>Understand Me</strong></td><td>Tap large AAC tiles or type a short sample; find up to three approved candidate meanings; confirm, reject, abstain, speak, copy, or add the attempt to practice.</td><td class="ok">Working</td></tr>
+<tr><td><strong>Play Together</strong></td><td>Three game modes with five rounds each, immediate feedback and spoken communication choices.</td><td class="ok">Working</td></tr>
+<tr><td><strong>Tell a Story</strong></td><td>Choose a character, place and mood, then generate a three-page illustrated story that can be read aloud or saved locally.</td><td class="ok">Working</td></tr>
+<tr><td><strong>Everyday Adventures</strong></td><td>Four five-step routines with progress tracking, practice phrases and completion summaries.</td><td class="ok">Working</td></tr>
+<tr><td><strong>Caregiver Space</strong></td><td>Review child-confirmed examples, approve or discard them, edit/delete vocabulary, inspect charts and activity, export JSON, load samples, reset data, and check model status.</td><td class="ok">Working simulation, browser-local</td></tr>
 </table>
 
 <h2>03 — Architecture</h2>
 <div class="flow">
-<div class="step"><b>👧</b>Child input (typed text or optional browser dictation)</div>
-<div class="step"><b>🔎</b>Lexical retrieval in <code>app.js</code></div>
-<div class="step"><b>🧠</b>Optional local Ollama ranking</div>
-<div class="step"><b>👂</b>Child confirms / rejects</div>
-<div class="step"><b>🌿</b>Caregiver review queue</div>
+<div class="step"><b>1</b>Child input: tiles, typing or optional browser dictation</div>
+<div class="step"><b>2</b>Token-aware retrieval in <code>app.js</code></div>
+<div class="step"><b>3</b>Optional local Ollama ranking</div>
+<div class="step"><b>4</b>Child confirms, rejects or abstains</div>
+<div class="step"><b>5</b>Caregiver review queue</div>
 </div>
 <div class="arrow">↓</div>
 <div class="grid2">
-<div class="panel"><strong>Static public site</strong><p><code>PUBLIC_SITE/</code> contains <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, <code>docs.html</code>, <code>_redirects</code> and <code>assets/favicon.svg</code>. Netlify publishes this folder directly — no build step, no backend.</p></div>
+<div class="panel"><strong>Static public site</strong><p><code>PUBLIC_SITE/</code> contains <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>, <code>docs.html</code>, <code>_redirects</code> and <code>assets/favicon.svg</code>. Netlify and GitHub Pages publish this folder directly — no build step, no backend.</p></div>
 <div class="panel"><strong>Optional local server</strong><p><code>server.py</code> is a Python standard-library HTTP server bound to <code>127.0.0.1:8000</code>. It serves the same frontend and exposes <code>/api/status</code> and <code>/api/interpret</code>. It is development-only, not an authenticated production API.</p></div>
-<div class="panel"><strong>Persistence</strong><p>Approved examples, pending reviews and activity counters live in browser <code>localStorage</code> under <code>littlevoice_demo_v1</code>. Nothing is uploaded.</p></div>
+<div class="panel"><strong>Persistence</strong><p>Vocabulary, pending reviews, activity, favorites, games, stories and adventure progress live in browser <code>localStorage</code> under <code>littlevoice_v2</code>. Older <code>littlevoice_demo_v1</code> data is migrated locally. Nothing is uploaded.</p></div>
 <div class="panel"><strong>Dependencies</strong><p>Frontend: none. Backend add-on: Python 3.10+ and Ollama. No paid API, no npm packages, no database.</p></div>
 </div>
 
 <h2>04 — Retrieval and AI model</h2>
-<p>The public site uses transparent lexical retrieval: normalization, character-trigram Dice similarity, word overlap and a small context bonus. Scores below a conservative threshold produce <strong>no suggestion</strong> — an explicit abstention. Results are deduplicated by meaning and capped at three candidates.</p>
+<p>The public site uses transparent token-aware lexical retrieval. It normalizes text, matches approved key tokens and whole words, adds a small context bonus, deduplicates by meaning, and caps results at three candidates. Inputs with no approved match produce <strong>no suggestion</strong> — an explicit abstention.</p>
 <p>The optional local adapter uses <strong>Ollama with <code>qwen2.5:3b</code></strong> only to <em>re-rank the already retrieved approved candidate IDs</em>. It cannot invent meanings or IDs:</p>
 <ul>
 <li>The request sends only allowed candidate IDs and their approved text.</li>
 <li>The prompt requires JSON of the form <code>{"ids":["..."]}</code> and permits a maximum of three IDs.</li>
 <li>The server discards any ID that is missing, malformed or not in the allow-list, then de-duplicates it.</li>
 <li>If the model is unavailable, output is malformed, or the model returns an empty list, the demo stays safe: no unverified message is spoken.</li>
-<li><code>/api/status</code> reports <code>model_backed</code> or <code>retrieval_only</code>; the UI badge shows “Local LLM active” only when the matching local model is actually available.</li>
+<li><code>/api/status</code> reports <code>model_backed</code> or <code>retrieval_only</code>; the UI badge shows “Local model connected” only when the matching local model is actually available.</li>
 </ul>
-<p class="callout"><strong>Important:</strong> The hosted Netlify demo is <strong>retrieval-only</strong>. It does not call a remote LLM or a localhost backend. Model suitability for Bangla, atypical child speech, or clinical use has not been evaluated.</p>
+<p class="callout"><strong>Important:</strong> The hosted demo is <strong>retrieval-only</strong>. It does not call a remote LLM or a localhost backend. Model suitability for Bangla, atypical child speech, or clinical use has not been evaluated.</p>
 
 <h2>05 — Data flow</h2>
 <div class="flow">
 <div class="step"><b>1</b>Approved fictional examples seeded locally</div>
-<div class="step"><b>2</b>Candidate retrieval by similarity</div>
+<div class="step"><b>2</b>Candidate retrieval by approved-token overlap</div>
 <div class="step"><b>3</b>Optional local model re-rank</div>
-<div class="step"><b>4</b>Child chooses one candidate</div>
+<div class="step"><b>4</b>Child chooses or abstains</div>
 <div class="step"><b>5</b>Confirmation speaks message</div>
 <div class="step"><b>6</b>Novel pair enters review queue</div>
 </div>
@@ -90,7 +107,8 @@ ol,ul{padding-left:20px}li{margin:6px 0}
 <h2>06 — Working vs proposed</h2>
 <table>
 <tr><th>Capability</th><th>Reality</th></tr>
-<tr><td>Text-based candidate retrieval, child confirmation, abstention</td><td class="ok">Implemented in the static demo</td></tr>
+<tr><td>Text/tile-based candidate retrieval, child confirmation, abstention</td><td class="ok">Implemented in the static demo</td></tr>
+<tr><td>Bangla/English interface switch</td><td class="ok">Implemented for primary navigation, labels and sample words; some generated tags remain English</td></tr>
 <tr><td>Browser speech synthesis for confirmed messages and stories</td><td class="ok">Implemented where the browser supports it</td></tr>
 <tr><td>Browser dictation button</td><td class="partial">Uses built-in browser API when present; unavailable in some browsers</td></tr>
 <tr><td>Local constrained Qwen re-ranking</td><td class="partial">Implemented in <code>server.py</code>, requires local Ollama, not in hosted demo</td></tr>
@@ -104,25 +122,25 @@ ol,ul{padding-left:20px}li{margin:6px 0}
 <li>Fictional sample data only; no real child recordings, names or private details should be entered.</li>
 <li>The child always makes the final choice; the system never speaks an unconfirmed interpretation.</li>
 <li>Candidate meanings originate only from caregiver-approved examples; the LLM is restricted to those IDs.</li>
-<li>Abstention is a first-class action (“None of these” and low-confidence empty results).</li>
+<li>Abstention is a first-class action (“I don’t know yet” and no-match empty results).</li>
 <li>Clear labels distinguish retrieval-only demo mode from local model-backed mode.</li>
 <li>Local server binds to loopback only; it is not a production API and has no authentication.</li>
-<li>Accessible focus states, readable contrast, large tap targets, and reduced-motion support are included.</li>
+<li>Dark high-contrast UI, large tap targets, visible focus states, skip link, ARIA labels and reduced-motion support are included.</li>
 </ul>
 
 <h2>08 — Demo instructions</h2>
 <ol>
-<li>Open the live demo (or <code>index.html</code> locally) and choose <strong>Understand Me</strong>.</li>
-<li>Enter <code>i wan wawa</code>, tap <strong>Find possible meanings</strong>, then confirm <strong>I want water</strong>.</li>
+<li>Open the live demo (or <code>index.html</code> locally). Skip the three-slide intro if needed.</li>
+<li>Choose <strong>Understand Me</strong>, enter <code>i wan wawa</code>, tap <strong>Find what I mean</strong>, then confirm <strong>I want water</strong>.</li>
 <li>Open <strong>Caregiver Space</strong>, try <code>i wan cookie</code> → <code>I would like a cookie</code>, then approve the pending example.</li>
-<li>Open <strong>Tell a Story</strong>, choose a hero and place, make three choices, and use <strong>Read aloud</strong>.</li>
+<li>Open <strong>Tell a Story</strong>, choose Mina or a fictional animal character, pick a place and mood, then use <strong>Read aloud</strong>.</li>
 <li>Open <strong>Everyday Adventures</strong> and complete the school-bag routine.</li>
-<li>Open <strong>Play Together</strong> and practise a few turns.</li>
+<li>Open <strong>Play Together</strong> and try one of the three games.</li>
 <li>For local AI only: install Ollama, run <code>ollama pull qwen2.5:3b</code>, start <code>python server.py</code>, and browse <code>http://127.0.0.1:8000</code>.</li>
 </ol>
 
 <h2>09 — Verified tests and limitations</h2>
-<p>Automated smoke tests cover navigation, retrieval suggestions, child confirmation, abstention, caregiver approval and removal, storytelling, routines and play. Static deployment is verified by serving <code>PUBLIC_SITE</code> directly and checking relative asset paths and the <code>/docs</code> rewrite.</p>
+<p>Automated smoke tests cover navigation, retrieval suggestions, child confirmation, abstention, caregiver approval and removal, storytelling, routines, games, docs, responsive CSS, the local adapter constraints and static deployment config. The latest run passed <strong>13 tests, 0 failed</strong>.</p>
 <ul>
 <li>Static demo does not include Ollama inference; local AI must be run separately.</li>
 <li>Voice input depends on browser support and is not a validated recognizer.</li>

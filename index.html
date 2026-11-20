@@ -1,17 +1,19 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#fffaf3" />
-  <meta name="description" content="LittleVoice — accessible, child-led communication practice. A clearly labeled demonstration with fictional sample data." />
-  <title>LittleVoice — Every voice finds a way</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060607">
+  <meta name="description" content="LittleVoice is a playful AAC practice space where every feeling gets a voice.">
+  <title>LittleVoice — every feeling deserves a voice</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="app"></div>
-  <noscript>LittleVoice needs JavaScript enabled to run the interactive demonstration.</noscript>
-  <script defer src="app.js"></script>
+  <a class="skip-link" href="#content">Skip to main content</a>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="onboarding-root"></div>
+  <div id="app" class="app-root"></div>
+  <script src="app.js" defer></script>
 </body>
 </html>
