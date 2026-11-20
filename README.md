@@ -2,9 +2,11 @@
 
 A **zero-install, functioning browser prototype** for the LittleVoice personalized AAC and communication-learning project. Fictional sample data is included. The app clearly distinguishes browser-based matching from optional local LLM usage.
 
+The redesigned interface is a dark, bold, colorful learning environment with a fictional child profile (`Mina`), oversized AAC tiles, inline SVG illustrations, mobile bottom navigation, desktop sidebar, bilingual English/Bangla labels, and a separate caregiver dashboard.
+
 ## Launch locally (fastest)
 
-- Double-click `index.html` in Chrome/Edge/Firefox. Or for more consistent browser behavior, from inside this folder run:
+- Double-click `index.html` in Chrome or Edge. Or for more consistent browser behavior, from inside this folder run:
 
 ```bash
 python -m http.server 8080
@@ -15,14 +17,25 @@ python -m http.server 8080
 
 ## Working demo flows
 
-1. **Understand Me:** try `i wan wawa`, tap **Find possible meanings**, click **I want water**. The message is spoken aloud where speech synthesis is supported.
-2. **Caregiver Space:** enter `i wan cookie` → `I would like a cookie` as a verified fictional example, then return to Understand Me and try `i wan cookie`. The phrase `i wan wawa please` creates a pending review item when confirmed and approve it in the caregiver dashboard.
-3. **Tell a Story:** pick a character and setting, make three choices, then read the generated story aloud.
-4. **Everyday Adventures:** complete the school-bag routine; say a few example phrases.
-5. **Play Together:** choose dialogue responses and advance through game rounds.
-6. Open **Project /docs** in the top bar to show judges the real architecture and limitations.
+1. **Understand Me:** tap colorful AAC tiles or try `i wan wawa`, tap **Find what I mean**, then confirm **I want water**. The message is spoken aloud where speech synthesis is supported.
+2. **Caregiver Space:** enter `i wan cookie` → `I would like a cookie` as a verified fictional example, then return to Understand Me and try `i wan cookie`. An unknown confirmed attempt creates a pending review item; approve it in the caregiver dashboard.
+3. **Tell a Story:** pick a character, place and mood, then read the generated three-page story aloud or save it locally.
+4. **Everyday Adventures:** complete the five-step school-bag routine and practice the suggested phrases.
+5. **Play Together:** choose from three games, answer five rounds, and hear spoken feedback.
+6. Use the language selector for English/Bangla, skip the onboarding with **Skip intro**, then open **How it works** to show judges the real architecture and limitations.
 
-**Important:** This is a working *interactive prototype*, not a clinically evaluated AI product. The public static demonstration uses approximate string matching/retrieval and rule-based activity templates. It does not falsely pretend to run speech recognition or an online LLM. Some browsers support microphone transcription, others do not. No real child data should be entered.
+**Important:** This is a working *interactive prototype*, not a clinically evaluated AI product. The static demonstration uses approved-example retrieval and rule-based learning activities. It does not falsely pretend to run speech recognition or an online LLM. Some browsers support microphone transcription, others do not. No real child data should be entered.
+
+## Design system
+
+- **Palette:** Midnight `#060607`, Graphite `#4E514D`, Sage `#94A994`, Teal `#64B6AD`, Orange `#E6901A`, Cream `#E5DDBF`, Coral `#D62C17`, Indigo `#4C4CAD`.
+- **Layout:** mobile-first cards and bottom navigation; sidebar navigation from `900px`; responsive grids; compact caregiver tables and charts.
+- **Motion:** subtle lift, float and reveal animations disabled under `prefers-reduced-motion`.
+- **Accessibility:** skip link, visible focus rings, ARIA labels/dialogs/status, high contrast, minimum `48px` controls, large AAC tiles, no automatic speech.
+- **Illustration:** dependency-free inline SVG art and icons in `app.js`; no external image service.
+- **Persistence:** browser `localStorage` key `littlevoice_v2`, with migration from `littlevoice_demo_v1`.
+- **Translation coverage:** primary navigation, onboarding, AAC labels, caregiver controls and sample vocabulary are English/Bangla. Some generated category tags remain English and are disclosed in `/docs`.
+- **QA screenshots:** generated in `screenshots/` for desktop and mobile Home, Understand Me, Story and Caregiver Space.
 
 ## Tests
 
@@ -32,7 +45,7 @@ No dependencies required. From this folder:
 node --test tests/smoke.test.js
 ```
 
-The suite covers navigation, retrieval, confirmation, abstention, caregiver approval/removal, stories, routines, play, docs, responsive CSS, the AI adapter constraints and static deployment config. See `CLOUDCAMP_PROOF.md` for actual results.
+The suite covers navigation, onboarding, retrieval, confirmation, abstention, caregiver approval/removal, stories, routines, games, docs, responsive CSS, the AI adapter constraints and static deployment config. See `CLOUDCAMP_PROOF.md` for actual results.
 
 ## GitHub and deployment
 
@@ -47,17 +60,15 @@ Verified public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ (GitHub 
 This add-on uses the Python standard library and a locally installed Ollama model. The LLM may only rank existing approved candidate IDs; it is not allowed to invent meanings.
 
 ```bash
-# Install Ollama from https://ollama.com/
 ollama pull qwen2.5:3b
-# Ollama service must be running (on some OSs, start with ollama serve)
 python server.py
 ```
 
-Open http://127.0.0.1:8000. The top badge switches to `Local LLM active` only when a matching local model is available. Without Ollama, the text retrieval demo continues to work.
+Open http://127.0.0.1:8000. The top badge switches to `Local model connected` only when a matching local model is available. Without Ollama, the text retrieval demo continues to work.
 
 The local adapter is **development-only** and bound to 127.0.0.1; it is not a production-ready authenticated API. Model suitability for Bangla and atypical child speech is **not established**.
 
-## Get the **required public live demo link** without GitHub
+## Get the required public live demo link without GitHub
 
 **Netlify Drop (simplest for static MVP):**
 
@@ -82,12 +93,12 @@ The project works as-is and is easy to modify in VS Code or OpenCode. Open the f
 ## Architecture / disclosures
 
 - `index.html`, `styles.css`, `app.js`: working dependency-free demo.
-- `docs.html`: technical disclosure /docs page.
+- `docs.html`: technical disclosure `/docs` page.
 - `server.py`: **optional** localhost-only Ollama adapter (Python standard library).
 - `netlify.toml`: basic static-host settings.
-- `VIDEO_SCRIPT_180_SECONDS.md`: demo storyboard and exact talking points.
+- `VIDEO_SCRIPT_180_SECONDS.md`: demo storyboard and talking points.
 - `OPENCODE_NEXT_STEPS.md`: coding-agent prompt for production improvements.
 
 ## Future production requirements
 
-A real LittleVoice product needs child-guardian consent, secure authentication, private and audited data storage, real ASR evaluation for supported languages/speech styles, documented model choice, accessibility testing, privacy review, and professional input. Do not claim these as delivered solely because they appear in the proposal.
+A real LittleVoice product needs child-guardian consent, secure authentication, private and audited data storage, real ASR evaluation for supported languages/speech styles, documented model choice, accessibility testing with children and caregivers, privacy review, and professional input. Do not claim these as delivered solely because they appear in the proposal.

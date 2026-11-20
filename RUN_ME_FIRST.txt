@@ -3,8 +3,8 @@ LITTLEVOICE — READY-TO-RUN CLOUDCAMP DEMO
 LOCAL PREVIEW:
 1. Unzip LittleVoice_Demo_CloudCamp.zip.
 2. Open LittleVoice_Demo/index.html in Chrome or Edge.
-3. Try Understand Me > "i wan wawa please" > Find possible meanings > choose "I want water".
-4. Open Caregiver space > Approve example. Explore the story and everyday routines.
+3. Skip the intro if needed. Try Understand Me > "i wan wawa" > Find what I mean > choose "I want water".
+4. Open Caregiver Space > Approve example. Explore the story, adventures and games.
 
 PUBLIC LIVE DEMO (THE URL CLOUDCAMP REQUIRES):
 1. Visit https://app.netlify.com/drop

@@ -1,0 +1,28 @@
+LITTLEVOICE — READY-TO-RUN CLOUDCAMP DEMO
+
+LOCAL PREVIEW:
+1. Unzip LittleVoice_Demo_CloudCamp.zip.
+2. Open LittleVoice_Demo/index.html in Chrome or Edge.
+3. Skip the intro if needed. Try Understand Me > "i wan wawa" > Find what I mean > choose "I want water".
+4. Open Caregiver Space > Approve example. Explore the story, adventures and games.
+
+PUBLIC LIVE DEMO (THE URL CLOUDCAMP REQUIRES):
+1. Visit https://app.netlify.com/drop
+2. Drag the extracted LittleVoice_Demo/PUBLIC_SITE folder onto Netlify Drop.
+3. Copy your real https://YOUR-SITE.netlify.app URL into Demo / Live Links.
+4. Test the public URL yourself.
+
+YOUTUBE LINK (ALSO REQUIRED):
+1. Use VIDEO_SCRIPT_180_SECONDS.md as a 2:50-2:55 screen recording script.
+2. Record yourself navigating the deployed demo.
+3. Upload video to YouTube as Unlisted or Public (not Private).
+4. Copy the actual YouTube URL into the required YouTube Video field.
+
+OPTIONAL LOCAL AI:
+- Start Ollama with qwen2.5:3b; run `python server.py` from the project folder.
+- Browse http://127.0.0.1:8000. The top badge changes when Ollama is connected.
+- Public Netlify demo is transparent retrieval mode. Do NOT claim it has a remote LLM.
+
+IMPORTANT FOR BUILD PROVENANCE: This shipped demo uses HTML/CSS/JavaScript with
+optional Python stdlib/Ollama, not React/FastAPI/PostgreSQL. Update CloudCamp's
+"tools used" claims to reflect what you've actually implemented.
