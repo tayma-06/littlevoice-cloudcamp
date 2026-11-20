@@ -38,7 +38,9 @@ The suite covers navigation, retrieval, confirmation, abstention, caregiver appr
 
 Repository: https://github.com/tayma-06/littlevoice-cloudcamp
 
-`netlify.toml` publishes `PUBLIC_SITE` with no build command. The `/docs` rewrite is in `PUBLIC_SITE/_redirects`. To deploy from the CLI, run `netlify login` once, then `netlify deploy --prod --dir=PUBLIC_SITE` (or import the GitHub repository in Netlify and accept the detected `netlify.toml` settings). The hosted site is static retrieval-only; local Ollama is separate.
+Verified public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ (GitHub Pages workflow deploys `PUBLIC_SITE`).
+
+`netlify.toml` publishes `PUBLIC_SITE` with no build command. The `/docs` rewrite is in `PUBLIC_SITE/_redirects`. To deploy from the CLI, run `netlify login` once, then `netlify deploy --prod --dir=PUBLIC_SITE` (or import the GitHub repository in Netlify and accept the detected `netlify.toml` settings). New Netlify projects on this team start private; use the Netlify UI at `Project configuration > General > Visitor access > Project visibility > Public > Save` to make the URL public. The hosted site is static retrieval-only; local Ollama is separate.
 
 ## Optional: real local Qwen model (no paid API key)
 

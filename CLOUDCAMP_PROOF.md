@@ -68,7 +68,11 @@ Additional checks:
 - Static HTTP smoke test of `PUBLIC_SITE` on `127.0.0.1:8099` — `/`, `/index.html`, `/styles.css`, `/app.js`, `/docs.html`, `/assets/favicon.svg` all returned HTTP 200 with correct content types.
 - GitHub repository verified public: https://github.com/tayma-06/littlevoice-cloudcamp
 
-Not verified here: live Netlify URL (authentication pending at time of writing), live Ollama inference (Ollama not installed), real-device speech recognition.
+Live public demo (verified): https://tayma-06.github.io/littlevoice-cloudcamp/ — all six static assets returned HTTP 200 and the app shell loaded.
+
+Netlify status: projects `littlevoice-cloudcamp-demo` and `littlevoice-cloudcamp-public` were created and production deploys completed successfully with `PUBLIC_SITE` as the publish directory. Public requests still returned HTTP 401 because this Netlify team enforces private project visibility; making a project public must be done in the Netlify UI (`Project configuration > General > Visitor access > Project visibility > Public > Save`), which has no public API. The Netlify URL is therefore **deployed but not yet publicly accessible** until that one UI step is completed.
+
+Not verified here: public Netlify access (blocked by team visibility setting), live Ollama inference (Ollama not installed), real-device speech recognition.
 
 ## 6. Commands to run locally
 
