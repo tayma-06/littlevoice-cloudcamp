@@ -74,9 +74,13 @@ Additional checks:
 - Desktop and mobile screenshots generated in `screenshots/` for Home, Understand Me, Story and Caregiver Space.
 - GitHub repository verified public: https://github.com/tayma-06/littlevoice-cloudcamp
 
-Baseline live public demo (previously verified): https://tayma-06.github.io/littlevoice-cloudcamp/ — all six static assets returned HTTP 200 and the app shell loaded.
+Live public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ — after the redesign push, the first workflow run hit a transient artifact-metadata error; `gh run rerun 44803773797` completed successfully. Cache-busted requests to `/`, `/app.js`, `/styles.css`, `/docs.html` and `/assets/favicon.svg` returned HTTP 200; the served `app.js` contains `littlevoice_v2` and `Mina`.
 
-Netlify status: projects `littlevoice-cloudcamp-demo` and `littlevoice-cloudcamp-public` were created and production deploys completed successfully with `PUBLIC_SITE` as the publish directory. Public requests still returned HTTP 401 because this Netlify team enforces private project visibility; making a project public must be done in the Netlify UI (`Project configuration > General > Visitor access > Project visibility > Public > Save`), which has no public API. The Netlify URL is therefore **deployed but not yet publicly accessible** until that one UI step is completed.
+Netlify production redeploy completed for both projects with `PUBLIC_SITE` as the publish directory:
+- `littlevoice-cloudcamp-public`: deploy `6b00a17d70f25acc045a9259`
+- `littlevoice-cloudcamp-demo`: deploy `6b00a1a02edb61a440d93351`
+
+Public Netlify requests still returned HTTP 401 because this Netlify team enforces private project visibility; making a project public must be done in the Netlify UI (`Project configuration > General > Visitor access > Project visibility > Public > Save`), which has no public API. The Netlify URLs are therefore **deployed but not yet publicly accessible** until that one UI step is completed.
 
 Not verified here: public Netlify access (blocked by team visibility setting), live Ollama inference (Ollama not installed), real-device speech recognition, and visual inspection of generated screenshots in this model.
 
