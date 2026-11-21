@@ -206,6 +206,8 @@ test("docs page contains required CloudCamp disclosure sections", () => {
     "Verified tests and limitations", "tayma-06/littlevoice-cloudcamp"]) {
     assert.ok(docs.includes(needle), "docs includes " + needle);
   }
+  assert.match(docs, /[Cc]hoose a topic/);
+  assert.doesNotMatch(docs, /Mina|Rocket the cat|Rocket|Bubbles the fish|Pip the bird|inline SVG art|illustrated story|fictional animal/);
 });
 
 test("responsive styles include dark tokens, mobile navigation, reduced motion, and large tap targets", () => {

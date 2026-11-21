@@ -25,7 +25,7 @@ No React, FastAPI, PostgreSQL, paid API, database, or external frontend package 
 - **Tell a Story:** topic, place and mood pickers, three-page templated story, read-aloud, save and saved-story list.
 - **Everyday Adventures:** four five-step routines with progress bars, practice phrases, speech and completion summaries.
 - **Play Together:** three game modes, five rounds per game, feedback, score tracking and spoken choices.
-- **UI:** Midnight/Graphite dark base with Sage, Teal, Orange, Cream, Coral and Indigo accents; oversized colorful tiles; inline SVG illustrations; mobile bottom navigation; desktop sidebar; onboarding with skip; English/Bangla selector; loading, empty and confirmation states; subtle motion with reduced-motion support.
+- **UI:** Midnight/Graphite dark base with Sage, Teal, Orange, Cream, Coral and Indigo accents; oversized AAC tiles; functional line icons; mobile bottom navigation; desktop sidebar; onboarding with skip; English/Bangla selector; loading, empty and confirmation states; subtle motion with reduced-motion support. Decorative characters, cartoon art and emoji were removed.
 - **Accessibility:** skip link, visible focus rings, ARIA labels/dialogs/status, large tap targets, high contrast, keyboard-friendly controls and no automatic speech.
 - **Safety:** fictional data only, no uploads, no real child information, loopback-only local server, no unconfirmed speech.
 
@@ -71,14 +71,14 @@ Additional checks:
 - `python -m py_compile server.py` — passed.
 - Local HTTP smoke test of `PUBLIC_SITE` on `127.0.0.1:8099` — `/`, `/index.html`, `/styles.css`, `/app.js`, `/docs.html`, `/assets/favicon.svg` all returned HTTP 200 with correct content types.
 - Redesigned local browser QA server on `127.0.0.1:8765` — `GET /index.html` returned HTTP 200.
-- Desktop and mobile screenshots generated in `screenshots/` for Home, Understand Me, Story and Caregiver Space.
+- Desktop and mobile screenshots regenerated from the cleaned UI in `screenshots/` for Home, Understand Me, Story and Caregiver Space.
 - GitHub repository verified public: https://github.com/tayma-06/littlevoice-cloudcamp
 
-Live public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ — after the redesign push, the first workflow run hit a transient artifact-metadata error; `gh run rerun 44803773797` completed successfully. Cache-busted requests to `/`, `/app.js`, `/styles.css`, `/docs.html` and `/assets/favicon.svg` returned HTTP 200; the served `app.js` contains `littlevoice_v2`.
+Live public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ — workflow `44804319594` completed successfully for the earlier redesign, and cleanup workflow `44863728690` also completed successfully. Cache-busted requests to `/app.js` and `/docs.html` returned HTTP 200; served content contains `littlevoice_v2` and `Pick a topic`, with no character names, cartoon art references, or emoji.
 
 Netlify production redeploy completed for both projects with `PUBLIC_SITE` as the publish directory:
-- `littlevoice-cloudcamp-public`: deploy `6b00a17d70f25acc045a9259`
-- `littlevoice-cloudcamp-demo`: deploy `6b00a1a02edb61a440d93351`
+- `littlevoice-cloudcamp-public`: deploy `6b0116f58a5b320f9a902095`
+- `littlevoice-cloudcamp-demo`: deploy `6b0116f5d3747c533ca7e139`
 
 Public Netlify requests still returned HTTP 401 because this Netlify team enforces private project visibility; making a project public must be done in the Netlify UI (`Project configuration > General > Visitor access > Project visibility > Public > Save`), which has no public API. The Netlify URLs are therefore **deployed but not yet publicly accessible** until that one UI step is completed.
 
