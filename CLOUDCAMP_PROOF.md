@@ -8,7 +8,7 @@ Event: CloudCamp — International AI Builders Congress
 | Area | Technology | Evidence |
 |---|---|---|
 | Public frontend | Plain HTML, CSS and vanilla JavaScript (no framework, no npm dependencies) | `PUBLIC_SITE/index.html`, `styles.css`, `app.js` |
-| Visual system | Dark, high-contrast, mobile-first UI with inline SVG art and responsive sidebar/bottom navigation | `styles.css`, `app.js`, `screenshots/` |
+| Visual system | Dark, high-contrast, mobile-first UI with functional line icons and responsive sidebar/bottom navigation | `styles.css`, `app.js`, `screenshots/` |
 | Local host + AI adapter | Python 3 standard library (`http.server`, `urllib`) | `server.py` (`python -m py_compile server.py` passes) |
 | Optional model | Ollama with `qwen2.5:3b`, constrained re-ranking only | `server.py` allow-list validation and JSON-mode prompt |
 | Persistence | Browser `localStorage` key `littlevoice_v2`, migrated from `littlevoice_demo_v1` | `app.js` `load()` / `save()` |
@@ -22,7 +22,7 @@ No React, FastAPI, PostgreSQL, paid API, database, or external frontend package 
 
 - **Understand Me:** tap-to-build AAC tiles, typed/dictated input, token-aware retrieval of caregiver-approved examples, up to three candidate meanings, child confirm/reject, explicit “I don’t know yet” abstention, no-match abstention, speak/copy only after confirmation, and add-to-practice flow.
 - **Caregiver Space:** review queue with approve/discard, edit and delete approved vocabulary, add verified fictional examples, weekly activity chart, category mix chart, recent activity, JSON export, sample data loader, full reset and model status.
-- **Tell a Story:** character, place and mood pickers, three-page templated story, read-aloud, save and saved-story list.
+- **Tell a Story:** topic, place and mood pickers, three-page templated story, read-aloud, save and saved-story list.
 - **Everyday Adventures:** four five-step routines with progress bars, practice phrases, speech and completion summaries.
 - **Play Together:** three game modes, five rounds per game, feedback, score tracking and spoken choices.
 - **UI:** Midnight/Graphite dark base with Sage, Teal, Orange, Cream, Coral and Indigo accents; oversized colorful tiles; inline SVG illustrations; mobile bottom navigation; desktop sidebar; onboarding with skip; English/Bangla selector; loading, empty and confirmation states; subtle motion with reduced-motion support.
@@ -74,7 +74,7 @@ Additional checks:
 - Desktop and mobile screenshots generated in `screenshots/` for Home, Understand Me, Story and Caregiver Space.
 - GitHub repository verified public: https://github.com/tayma-06/littlevoice-cloudcamp
 
-Live public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ — after the redesign push, the first workflow run hit a transient artifact-metadata error; `gh run rerun 44803773797` completed successfully. Cache-busted requests to `/`, `/app.js`, `/styles.css`, `/docs.html` and `/assets/favicon.svg` returned HTTP 200; the served `app.js` contains `littlevoice_v2` and `Mina`.
+Live public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ — after the redesign push, the first workflow run hit a transient artifact-metadata error; `gh run rerun 44803773797` completed successfully. Cache-busted requests to `/`, `/app.js`, `/styles.css`, `/docs.html` and `/assets/favicon.svg` returned HTTP 200; the served `app.js` contains `littlevoice_v2`.
 
 Netlify production redeploy completed for both projects with `PUBLIC_SITE` as the publish directory:
 - `littlevoice-cloudcamp-public`: deploy `6b00a17d70f25acc045a9259`

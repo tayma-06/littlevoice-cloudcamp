@@ -86,6 +86,8 @@ test("homepage renders the dark redesign, five modules, and demo disclosure", ()
   assert.match(app.html, /Public prototype/);
   assert.match(app.html, /\/docs/);
   assert.match(app.html, /bottom-nav/);
+  assert.doesNotMatch(app.html, /Mina/);
+  assert.doesNotMatch(app.html, /[\u{1F300}-\u{1FAFF}]/u);
 });
 
 test("onboarding can be skipped and navigation reaches every screen", () => {
@@ -161,12 +163,12 @@ test("language switch translates core navigation and communication words", () =>
 
 test("Tell a Story builds a coherent story with read-aloud", () => {
   const app = makeApp({ hash: "#/story" });
-  app.click("pick-char", { id: "rocket" });
+  app.click("pick-char", { id: "community" });
   app.click("pick-place", { id: "space" });
   app.click("pick-mood", { id: "brave" });
   app.click("make-story");
-  assert.match(app.html, /Rocket the cat/);
-  assert.match(app.html, /Quiet space/);
+  assert.match(app.html, /Community/);
+  assert.match(app.html, /Quiet room/);
   assert.match(app.html, /Your story/);
   app.click("story-read");
   assert.ok(app.spoken.length > 0);

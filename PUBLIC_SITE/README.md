@@ -2,7 +2,7 @@
 
 A **zero-install, functioning browser prototype** for the LittleVoice personalized AAC and communication-learning project. Fictional sample data is included. The app clearly distinguishes browser-based matching from optional local LLM usage.
 
-The redesigned interface is a dark, bold, colorful learning environment with a fictional child profile (`Mina`), oversized AAC tiles, inline SVG illustrations, mobile bottom navigation, desktop sidebar, bilingual English/Bangla labels, and a separate caregiver dashboard.
+The redesigned interface is a dark, professional learning environment with oversized AAC tiles, functional line icons, mobile bottom navigation, desktop sidebar, bilingual English/Bangla labels, and a separate caregiver dashboard. Decorative characters, cartoon illustrations, and emoji have been removed.
 
 ## Launch locally (fastest)
 
@@ -19,7 +19,7 @@ python -m http.server 8080
 
 1. **Understand Me:** tap colorful AAC tiles or try `i wan wawa`, tap **Find what I mean**, then confirm **I want water**. The message is spoken aloud where speech synthesis is supported.
 2. **Caregiver Space:** enter `i wan cookie` → `I would like a cookie` as a verified fictional example, then return to Understand Me and try `i wan cookie`. An unknown confirmed attempt creates a pending review item; approve it in the caregiver dashboard.
-3. **Tell a Story:** pick a character, place and mood, then read the generated three-page story aloud or save it locally.
+3. **Tell a Story:** pick a topic, place and mood, then read the generated three-page story aloud or save it locally.
 4. **Everyday Adventures:** complete the five-step school-bag routine and practice the suggested phrases.
 5. **Play Together:** choose from three games, answer five rounds, and hear spoken feedback.
 6. Use the language selector for English/Bangla, skip the onboarding with **Skip intro**, then open **How it works** to show judges the real architecture and limitations.
@@ -32,7 +32,7 @@ python -m http.server 8080
 - **Layout:** mobile-first cards and bottom navigation; sidebar navigation from `900px`; responsive grids; compact caregiver tables and charts.
 - **Motion:** subtle lift, float and reveal animations disabled under `prefers-reduced-motion`.
 - **Accessibility:** skip link, visible focus rings, ARIA labels/dialogs/status, high contrast, minimum `48px` controls, large AAC tiles, no automatic speech.
-- **Illustration:** dependency-free inline SVG art and icons in `app.js`; no external image service.
+- **Icons:** dependency-free functional line icons in `app.js`; no decorative characters or external image service.
 - **Persistence:** browser `localStorage` key `littlevoice_v2`, with migration from `littlevoice_demo_v1`.
 - **Translation coverage:** primary navigation, onboarding, AAC labels, caregiver controls and sample vocabulary are English/Bangla. Some generated category tags remain English and are disclosed in `/docs`.
 - **QA screenshots:** generated in `screenshots/` for desktop and mobile Home, Understand Me, Story and Caregiver Space.
