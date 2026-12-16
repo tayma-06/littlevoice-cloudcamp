@@ -1,0 +1,302 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { createApp } from './index.mjs'
+
+async function fixture(t, options = {}) {
+  let time = Date.now()
+  const app = createApp({ databasePath: ':memory:', now: () => time, ...options })
+  app.listen(0, '127.0.0.1')
+  await once(app, 'listening')
+  t.after(() => new Promise((resolve) => app.close(resolve)))
+  const origin = `http://127.0.0.1:${app.address().port}`
+
+  function client(cookies = {}) {
+    const jar = { ...cookies }
+    async function request(path, data, expected = 200, headers = {}) {
+      const cookie = Object.entries(jar)
+        .map(([key, value]) => key + '=' + value)
+        .join('; ')
+      const res = await fetch(origin + '/api' + path, {
+        method: data === undefined ? 'GET' : 'POST',
+        headers: { 'Content-Type': 'application/json', cookie, origin, ...headers },
+        body: JSON.stringify(data),
+      })
+      assert.equal(res.status, expected, path + ' returned HTTP ' + res.status)
+      assert.equal(res.headers.get('cache-control'), 'no-store')
+      for (const value of res.headers.getSetCookie()) {
+        assert.match(value, /HttpOnly; SameSite=Strict/)
+        const [name, token] = value.split(';')[0].split('=')
+        if (token) jar[name] = token
+        else delete jar[name]
+      }
+      const result = await res.json()
+      if (expected !== 200) assert.deepEqual(Object.keys(result), ['error'])
+      return result
+    }
+    return Object.assign(request, { jar })
+  }
+  return {
+    client,
+    origin,
+    advance: (ms) => {
+      time += ms
+    },
+  }
+}
+
+const pin = { pin: '0851' }
+const profile = { name: 'মিতা', mic: true, goal: 7 }
+const sample = { en: 'I want water', bn: 'আমি পানি চাই', attempt: 'wan wa' }
+const word = { en: 'Play outside', bn: 'বাইরে খেলব', alias: 'pay out', icon: 'sun' }
+const blank = {
+  name: 'Rumi',
+  goal: 3,
+  mic: false,
+  pinSet: false,
+  unlocked: false,
+  words: [],
+  events: [],
+  reviews: [],
+  pending: 0,
+}
+
+test('only a household cookie and its own valid caregiver session allow private changes', async (t) => {
+  const { client, advance } = await fixture(t)
+  const a = client()
+  await a('/event', { kind: 'talk' }, 401)
+  assert.deepEqual(await a('/state'), blank)
+  await a('/profile', profile, 403)
+  await a('/word', word, 403)
+  await a('/word/delete', { id: 'foo' }, 403)
+  await a('/review/resolve', { id: 'foo', approve: false }, 403)
+  await a('/reset', {}, 403)
+  const child = client(a.jar)
+  assert.deepEqual(await a('/unlock', pin), { ...blank, pinSet: true, unlocked: true })
+  assert.deepEqual(await a('/profile', profile), { ...blank, ...profile, pinSet: true, unlocked: true })
+  await child('/profile', profile, 403)
+  const other = client()
+  await other('/state')
+  const mixed = client({ ...other.jar, lv_access: a.jar.lv_access })
+  await mixed('/profile', profile, 403)
+  assert.deepEqual(await other('/state'), blank)
+  const previous = client(a.jar)
+  assert.equal((await a('/lock', {})).unlocked, false)
+  await previous('/reset', {}, 403)
+  await a('/unlock', pin)
+  advance(15 * 60_000)
+  await a('/profile', profile, 403)
+  assert.equal((await a('/state')).unlocked, false)
+})
+
+test('PIN failures survive new requests, throttle and recover without resetting the PIN', async (t) => {
+  const { client, advance } = await fixture(t)
+  const a = client()
+  await a('/state')
+  for (const bad of ['000', '123456789', 6543, '123a']) await a('/unlock', { pin: bad }, 400)
+  await a('/unlock', pin)
+  await a('/lock', {})
+  for (let i = 0; i < 4; i++) await a('/unlock', { pin: '0000' }, 401)
+  await a('/unlock', { pin: '0000' }, 429)
+  await a('/unlock', pin, 429)
+  advance(60_001)
+  assert.equal((await a('/unlock', pin)).unlocked, true)
+})
+
+test('only explicit caregiver approval adds an example, scoped to its owner', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  const b = client()
+  await a('/state')
+  await b('/state')
+  const request = await a('/review', sample)
+  assert.deepEqual(request, { ...blank, pending: 1 })
+  await a('/review', { ...sample, attempt: '  WAN    wa ' }, 409)
+  const {
+    reviews: [review],
+  } = await a('/unlock', pin)
+  assert.deepEqual(review, { ...sample, id: review.id, at: review.at })
+  await b('/unlock', pin)
+  await b('/review/resolve', { id: review.id, approve: true }, 404)
+  const resolve = { id: review.id, approve: true, en: 'Water please', bn: 'পানি চাই', icon: 'cup' }
+  const state = await a('/review/resolve', resolve)
+  assert.equal(state.pending, 0)
+  assert.deepEqual(state.reviews, [])
+  const id = state.words[0].id
+  assert.deepEqual(state.words, [{ id, en: resolve.en, bn: resolve.bn, alias: sample.attempt, icon: 'cup' }])
+  await a('/event', { kind: 'talk', word: id })
+  await b('/event', { kind: 'talk', word: id }, 400)
+  await a('/review/resolve', resolve, 404)
+  await b('/word/delete', { id }, 404)
+  assert.deepEqual((await b('/state')).words, [])
+  assert.deepEqual((await a('/lock', {})).words, state.words)
+  await a('/unlock', pin)
+  assert.deepEqual((await a('/word/delete', { id })).words, [])
+  await a('/event', { kind: 'talk', word: id }, 400)
+  const second = await a('/review', sample)
+  const dismissed = await a('/review/resolve', { id: second.reviews[0].id, approve: false })
+  assert.equal(dismissed.pending, 0)
+  assert.deepEqual(dismissed.words, [])
+})
+
+test('duplicate approval rolls back without losing the pending review', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  await a('/state')
+  await a('/unlock', pin)
+  await a('/word', word)
+  await a('/word', { ...word, alias: 'PAY   OUT' }, 409)
+  const {
+    reviews: [review],
+  } = await a('/review', { attempt: word.alias, en: word.en, bn: word.bn })
+  await a('/review/resolve', { id: review.id, approve: true }, 409)
+  const state = await a('/state')
+  assert.deepEqual(state.reviews, [review])
+  assert.equal(state.words.length, 1)
+})
+
+test('event data is bounded, server timestamped, retained for 90 days and separate from pending reviews', async (t) => {
+  const { client, advance } = await fixture(t)
+  const a = client()
+  await a('/state')
+  await a('/event', { kind: 'talk', word: 'raw sentence here' }, 400)
+  await a('/event', { kind: 'talk', word: 'unrecognized' }, 400)
+  await a('/event', { kind: 'talk', word: ['water', 'unrecognized'] }, 400)
+  await a('/event', { kind: 'talk', word: Array(7).fill('water') }, 400)
+  await a('/event', { kind: 'talk', at: Date.now() }, 400)
+  await a('/event', { kind: 'confirmed', attempt: 'test' }, 400)
+  await a('/event', { kind: 'pause' }, 400)
+  await a('/event', { kind: 'talk', word: 'water' })
+  const state = await a('/event', { kind: 'confirmed' })
+  assert.deepEqual(
+    state.events.map((event) => event.kind),
+    ['talk', 'confirmed'],
+  )
+  assert.equal(state.events[0].word, 'water')
+  assert.equal(typeof state.events[0].at, 'number')
+  assert.deepEqual(Object.keys(state.events[1]).sort(), ['at', 'kind'])
+  await a('/review', sample)
+  advance(31 * 86_400_000)
+  const later = await a('/state')
+  assert.equal(later.pending, 0)
+  assert.equal(later.events.length, 2)
+  advance(60 * 86_400_000)
+  assert.deepEqual(await a('/state'), blank)
+})
+
+test('reset deletes one household and rejects its former cookies', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  const b = client()
+  await a('/state')
+  await b('/state')
+  await a('/unlock', pin)
+  await a('/profile', profile)
+  await a('/event', { kind: 'story' })
+  await a('/review', sample)
+  await a('/word', word)
+  await b('/event', { kind: 'play' })
+  const old = client(a.jar)
+  assert.deepEqual(await a('/reset', {}), blank)
+  assert.notEqual(old.jar.lv_home, a.jar.lv_home)
+  await old('/profile', profile, 401)
+  assert.deepEqual(await old('/state'), blank)
+  assert.equal((await b('/state')).events.length, 1)
+})
+
+test('ranking validates the shortlist, has no state side effects and never accepts audio', async (t) => {
+  const seen = []
+  const { client } = await fixture(t, {
+    ranker: async (data) => {
+      seen.push(data)
+      return { ids: data.candidates.map((item) => item.id), model: false }
+    },
+  })
+  const a = client()
+  const candidate = { id: 'water', en: sample.en, bn: sample.bn, alias: 'i wan wawa' }
+  const data = { text: 'wawa', candidates: [candidate] }
+  await a('/rank', data, 401)
+  await a('/state')
+  await a('/rank', { ...data, text: ' ' }, 400)
+  await a('/rank', { ...data, candidates: [] }, 400)
+  await a('/rank', { ...data, candidates: [candidate, candidate] }, 400)
+  await a('/rank', { ...data, candidates: Array(6).fill(candidate) }, 400)
+  await a('/rank', { ...data, audio: 'recording' }, 400)
+  await a('/rank', { ...data, text: 'x'.repeat(101) }, 400)
+  await a('/rank', { ...data, text: 'I do not want water' }, 400)
+  await a('/rank', { ...data, candidates: [{ ...candidate, en: 'Different words' }] }, 400)
+  assert.deepEqual(await a('/rank', { ...data, text: '  wawa  ' }), { ids: ['water'], model: false })
+  assert.deepEqual(seen, [data])
+  assert.deepEqual(await a('/state'), blank)
+})
+
+test('ranking accepts only complete and verified matches from the current household', async (t) => {
+  const { client } = await fixture(t, {
+    ranker: async ({ candidates }) => ({ ids: candidates.map((item) => item.id).reverse(), model: true }),
+  })
+  const a = client()
+  const b = client()
+  await a('/state')
+  await b('/state')
+  await a('/review', sample)
+  const unknown = { id: 'guess', en: sample.en, bn: sample.bn, alias: sample.attempt }
+  await a('/rank', { text: sample.attempt, candidates: [unknown] }, 400)
+  await a('/unlock', pin)
+  await a('/word', word)
+  const custom = await a('/word', { ...word, en: 'Play together', bn: 'একসাথে খেলি' })
+  const candidates = custom.words.map(({ id, en, bn, alias }) => ({ id, en, bn, alias }))
+  const data = { text: word.alias, candidates }
+  await b('/rank', data, 400)
+  await a('/rank', { ...data, candidates: candidates.slice(1) }, 400)
+  await a('/lock', {})
+  const result = await a('/rank', data)
+  assert.deepEqual(new Set(result.ids), new Set(candidates.map((row) => row.id)))
+})
+
+test('local requests, content type, size, field names and ranges are enforced', async (t) => {
+  const { client, origin } = await fixture(t)
+  const a = client()
+  await a('/state', undefined, 403, { origin: 'https://example.org' })
+  await a('/state')
+  await a('/event', { kind: 'play' }, 415, { 'Content-Type': 'text/plain' })
+  await a('/event', { kind: 'x'.repeat(16_384) }, 413)
+  await a('/review', { ...sample, attempt: '\u202E' }, 400)
+  await a('/review', { ...sample, en: '' }, 400)
+  assert.equal(
+    (
+      await fetch(origin + '/api/event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{',
+      })
+    ).status,
+    400,
+  )
+  await a('/unlock', pin)
+  await a('/profile', { ...profile, mic: 'true' }, 400)
+  await a('/profile', { ...profile, goal: 11 }, 400)
+  await a('/profile', { ...profile, goal: 0 }, 400)
+  await a('/profile', { ...profile, name: ' ' }, 400)
+  await a('/word', { ...word, icon: '<tag>' }, 400)
+  await a('/word', { ...word, approve: true }, 400)
+  await a('/state', {}, 405)
+  await a('/unknown', {}, 404)
+})
+
+test('static files are confined to the requested directory and deep links get the app shell', async (t) => {
+  const { origin } = await fixture(t, { distDir: fileURLToPath(new URL('../', import.meta.url)) })
+  const page = await fetch(origin + '/story')
+  assert.equal(page.status, 200)
+  assert.match(page.headers.get('content-type'), /^text\/html/)
+  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/)
+  await page.text()
+  for (const route of [
+    '/.littlevoice/data.sqlite',
+    '/server/index.mjs',
+    '/%2e%2e%2fpackage.json',
+    '/%5cpackage.json',
+  ]) {
+    assert.equal((await fetch(origin + route)).status, 404)
+  }
+})

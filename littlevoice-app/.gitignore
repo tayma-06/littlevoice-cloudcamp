@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.littlevoice/
+playwright-report/
+test-results/
+*.log
+.env*
+*.tsbuildinfo
+.DS_Store
+LittleVoice.zip

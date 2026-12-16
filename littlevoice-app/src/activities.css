@@ -1,0 +1,376 @@
+.act-intro,
+.act-actions,
+.act-choices button,
+.act-answer,
+.act-answer strong,
+.act-finish,
+.books h3,
+.books div,
+.books button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.act-intro {
+  padding: 18px 5%;
+  border-radius: 26px;
+  background: var(--soft);
+  gap: 4%;
+}
+.act-intro img {
+  width: 155px;
+}
+.act-intro p {
+  margin-top: 7px;
+}
+.act-choices,
+.play-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.act-choices button {
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  position: relative;
+  gap: 18px;
+}
+.act-choices button:hover {
+  border-color: var(--edge);
+  box-shadow: 0 5px var(--edge);
+  transform: translateY(-3px);
+}
+.act-choices button > svg {
+  position: absolute;
+  right: 24px;
+  top: 28px;
+  color: var(--accent);
+}
+.act-choices .word-picture {
+  width: 94px;
+  height: 94px;
+}
+.act-choices strong {
+  display: block;
+  font-weight: 900;
+  font-size: 23px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.act-choices span {
+  color: var(--muted);
+}
+.act-step,
+.story-builder,
+.story-layout,
+.act-finish {
+  max-width: 940px;
+  margin: 0 auto;
+}
+.act-step,
+.act-finish,
+.story-layout {
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  background: white;
+  border-radius: 28px;
+  padding: clamp(18px, 3vw, 40px);
+}
+.act-step {
+  text-align: center;
+  padding-top: 12px;
+}
+.act-step > .link-btn {
+  display: flex;
+  width: fit-content;
+}
+.act-progress {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 20px;
+}
+.act-progress span {
+  height: 9px;
+  flex: 1;
+  background: #ede9fa;
+  border-radius: 12px;
+}
+.act-progress .filled {
+  background: #8c6ee5;
+}
+.act-tag {
+  display: inline-block;
+  border-radius: 16px;
+  font-size: 16px;
+  color: #5b459a;
+  padding: 5px 13px;
+  background: #f1edff;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.act-step h2 {
+  margin: 15px 0 20px;
+}
+.act-actions,
+.act-answer {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.play-options {
+  max-width: 660px;
+  margin: 26px auto 18px;
+}
+.play-options .word-picture {
+  width: clamp(70px, 9vw, 116px);
+  height: auto;
+}
+.play-options .word[aria-pressed='true'] {
+  background: #f3eeff;
+  border-color: #8057e9;
+  box-shadow: 0 4px #8057e9;
+}
+.act-answer {
+  min-height: 60px;
+}
+.act-answer strong {
+  color: #087557;
+  font-weight: 850;
+}
+.act-practice {
+  max-width: 560px;
+  margin: 20px auto 27px;
+  padding: 22px;
+  background: #fff5dd;
+  border-radius: 24px;
+}
+.act-practice .word-picture {
+  width: 137px;
+  height: 137px;
+}
+.act-practice .secondary {
+  color: #6240b6;
+  padding: 13px 20px;
+  font-size: 19px;
+}
+.act-finish {
+  flex-direction: column;
+  padding-block: 60px;
+  gap: 24px;
+  background: #fff6d9;
+  border-color: #fae5b3;
+  text-align: center;
+}
+.story-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  align-items: center;
+  gap: 5%;
+  background: #fff;
+}
+.scene {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  box-shadow: 0 5px 0 #f6ddd6;
+}
+.story-tools fieldset {
+  border: none;
+  margin: 0 0 19px;
+  padding: 0;
+  min-width: 0;
+}
+.story-tools legend {
+  padding: 0;
+  margin-bottom: 9px;
+  font-size: 20px;
+  font-weight: 900;
+}
+.story-tools fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.story-tools fieldset button {
+  background: #faf9fc;
+  border: 1.5px solid #e7e2ee;
+  padding: 9px 6px;
+  border-radius: 16px;
+  font-weight: 800;
+  min-height: 50px;
+}
+.story-tools fieldset button:hover {
+  border-color: #a493de;
+}
+.story-tools fieldset button[aria-pressed='true'] {
+  background: #eee9ff;
+  border-color: #8057db;
+  color: #5c38be;
+  box-shadow: 0 2px #8057db;
+}
+.story-tools button img {
+  display: block;
+  border-radius: 12px;
+  margin: 0 auto 6px;
+  width: 75px;
+}
+.story-tools .primary {
+  width: 100%;
+  margin-top: 4px;
+}
+.book-page p {
+  font-size: clamp(20px, 2.1vw, 26px);
+  font-weight: 800;
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.book-page .act-actions {
+  justify-content: flex-start;
+  margin-top: 18px;
+}
+.books {
+  margin-top: 24px;
+}
+.books h3 {
+  margin-bottom: 10px;
+}
+.books div {
+  justify-content: space-between;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  margin-bottom: 8px;
+  padding: 6px;
+}
+.books button {
+  min-height: 46px;
+  text-align: left;
+  padding: 6px 12px;
+  border-radius: 14px;
+  font-weight: 800;
+}
+.books button:hover {
+  background: #f4f1fe;
+  color: var(--purple);
+}
+.books button:first-child {
+  flex: 1;
+}
+.books img {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+@media (max-width: 830px) {
+  .act-intro img {
+    width: 110px;
+  }
+  .act-choices {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .act-choices button {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 13px;
+  }
+  .act-choices span {
+    flex: 1;
+    font-size: 15px;
+  }
+  .act-choices strong {
+    font-size: 19px;
+  }
+  .act-choices .word-picture {
+    width: 65px;
+    height: 65px;
+  }
+  .act-choices button > svg {
+    position: static;
+  }
+  .story-layout {
+    gap: 24px;
+    grid-template-columns: 1fr;
+    max-width: 520px;
+  }
+  .scene {
+    max-width: 275px;
+    justify-self: center;
+  }
+}
+@media (max-width: 570px) {
+  .act-intro {
+    padding: 14px;
+  }
+  .act-intro h2 {
+    font-size: 21px;
+  }
+  .act-intro p {
+    font-size: 15px;
+  }
+  .act-intro img {
+    width: 85px;
+  }
+  .act-choices button {
+    gap: 9px;
+    padding-inline: 11px;
+  }
+  .act-choices .word-picture {
+    width: 51px;
+    height: 51px;
+  }
+  .play-options {
+    gap: 8px;
+  }
+  .play-options .word {
+    font-size: 14px;
+  }
+  .play-options .word-picture {
+    width: 56px;
+  }
+  .act-practice {
+    padding: 14px 8px;
+  }
+  .act-practice .secondary {
+    font-size: 16px;
+  }
+  .act-practice .word-picture {
+    width: 95px;
+    height: 95px;
+  }
+  .story-layout {
+    padding: 14px;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scene {
+    max-width: 190px;
+  }
+  .story-tools legend {
+    font-size: 18px;
+  }
+  .story-tools fieldset {
+    margin-bottom: 14px;
+  }
+  .story-tools fieldset button {
+    padding: 7px 1px;
+    font-size: 15px;
+    min-height: 44px;
+  }
+  .story-tools button img {
+    width: 48px;
+  }
+  .story-tools fieldset > div {
+    gap: 6px;
+  }
+  .book-page .act-actions {
+    gap: 8px;
+  }
+  .book-page button,
+  .act-step .act-actions button {
+    padding-inline: 11px;
+  }
+}
