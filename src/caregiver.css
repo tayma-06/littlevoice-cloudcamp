@@ -1,0 +1,252 @@
+.cg {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.cg-pin {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 28px;
+}
+.cg-body {
+  display: grid;
+  gap: 18px;
+  padding: 26px;
+  min-width: 0;
+}
+.cg-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cg label {
+  display: grid;
+  gap: 6px;
+  font-weight: 800;
+  min-width: 0;
+}
+.cg input,
+.cg select {
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #c6cce0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: white;
+  color: inherit;
+}
+.cg .cg-error {
+  color: #98243e;
+}
+.cg .cg-success {
+  color: #116654;
+}
+.cg-pin > svg {
+  color: var(--purple);
+  background: #eee8ff;
+  padding: 12px;
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+}
+.cg-pin input {
+  font-size: 20px;
+  letter-spacing: 0.25em;
+}
+.cg p,
+.cg small {
+  color: var(--muted);
+  font-size: 16px;
+}
+.cg .cg-success,
+.cg .cg-error {
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-weight: 800;
+}
+.cg .cg-success {
+  background: #def6ec;
+}
+.cg .cg-error {
+  background: #ffe9ec;
+}
+.cg-nav button:last-child {
+  margin-inline-start: auto;
+}
+.cg button:disabled {
+  opacity: 0.65;
+}
+.cg-form {
+  display: grid;
+  gap: 17px;
+  min-width: 0;
+}
+.cg-form > button,
+.cg-form > .cg-row {
+  justify-self: start;
+}
+.cg-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 214px), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.cg-fields input,
+.cg-fields select {
+  font-weight: 650;
+}
+.cg-item {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cg-item .word-picture,
+.cg-item .word-symbol {
+  display: grid;
+  place-items: center;
+  max-width: 54px;
+  max-height: 54px;
+  color: var(--purple);
+}
+.cg-copy {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cg .cg-remove,
+.cg .cg-remove:hover:not(:disabled) {
+  color: #952039;
+  border-color: #f6c7d2;
+  background: #fff5f6;
+}
+.cg label.cg-mic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.cg-mic input {
+  margin: 0;
+  accent-color: var(--purple);
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.cg-head {
+  justify-content: space-between;
+}
+.cg-head h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.cg-head svg {
+  color: var(--purple);
+}
+.cg-head select {
+  width: auto;
+  font-weight: 800;
+}
+.cg-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 36px;
+}
+.cg-chart,
+.cg-aside {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+.cg-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  font-size: 16px;
+  font-weight: 750;
+}
+.cg-bar div {
+  grid-column: 1/-1;
+  background: #f2f0f7;
+  height: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.cg-bar i {
+  display: block;
+  height: 100%;
+  background: var(--purple);
+  border-radius: 10px;
+}
+.cg-bar[data-kind='play'] i,
+.cg-bar[data-kind='confirmed'] i {
+  background: #279678;
+}
+.cg-bar[data-kind='story'] i {
+  background: #de6f82;
+}
+.cg-bar[data-kind='adventure'] i {
+  background: #efa829;
+}
+.cg-bar[data-kind='rejected'] i {
+  background: #777c98;
+}
+.cg-aside {
+  background: #f6f3ff;
+  padding: 24px;
+  border-radius: 20px;
+}
+.cg-aside .cg-row {
+  padding-top: 12px;
+  border-top: 1px solid #e5def7;
+}
+.cg-aside strong {
+  color: var(--purple);
+}
+@media (max-width: 800px) {
+  .cg-columns {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .cg-nav button {
+    padding-inline: 12px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .cg {
+    gap: 16px;
+  }
+  .cg-pin,
+  .cg-body,
+  .cg-aside {
+    padding: 18px;
+  }
+  .cg-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .cg-nav button {
+    padding: 8px 6px;
+    overflow-wrap: anywhere;
+  }
+  .cg-nav button:last-child {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .cg-form > button {
+    width: 100%;
+  }
+  .cg-head select {
+    width: 100%;
+  }
+}

@@ -1,0 +1,42 @@
+import { test, expect } from '@playwright/test'
+
+test('customize, read, save and reopen an illustrated story', async ({ page }) => {
+  await page.goto('/#story')
+  await page.getByRole('button', { name: 'Bunny' }).click()
+  await page.getByRole('button', { name: 'Beach' }).click()
+  await page.getByRole('button', { name: 'Curious' }).click()
+  await expect(page.locator('.scene')).toHaveAttribute('src', '/scene-4.webp')
+  await page.getByText('Create my story').click()
+  await expect(page.locator('.book-page p')).toContainText('Bunny')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByText('Next page').click()
+  await expect(page.locator('.book-page p')).toContainText('crab')
+  await page.getByText('Next page').click()
+  await page.getByText('Finish story').click()
+  await page.reload()
+  await page.getByText('Bunny · Beach · Curious').click()
+  await expect(page.locator('.book-page p')).toContainText('beach')
+  await page.getByRole('link', { name: 'My stars' }).click()
+  await expect(page.locator('.reward h3')).toContainText('1 / 3')
+})
+
+test('complete five turns and a five-step routine on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#play')
+  await page.getByText('Picture match').click()
+  for (let round = 0; round < 5; round++) {
+    const title = (await page.locator('.act-step h2').innerText())
+      .replace('Can you find ', '')
+      .replace('?', '')
+    await page.locator('.play-options').getByText(title, { exact: true }).click()
+    await page.locator('.act-answer button').click()
+  }
+  await expect(page.locator('.act-finish')).toContainText('earned a star')
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  await page.getByText('Everyday Adventures').click()
+  await page.getByText('Pack my school bag').click()
+  for (let step = 0; step < 5; step++) await page.locator('.act-actions .primary').click()
+  await expect(page.locator('.act-finish')).toContainText('earned a star')
+  await page.getByRole('link', { name: 'My stars' }).click()
+  await expect(page.locator('.reward h3')).toContainText('2 / 3')
+})
