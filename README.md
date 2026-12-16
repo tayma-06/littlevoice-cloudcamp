@@ -2,7 +2,7 @@
 
 ## New interactive app
 
-The React, TypeScript and local SQLite version is in [littlevoice-app](littlevoice-app/README.md). It includes illustrated English and Bangla communication boards, learning activities, caregiver review, tests and setup instructions. The original static demo below remains available.
+The React, TypeScript and local SQLite version is in [littlevoice-app](littlevoice-app/README.md). It includes illustrated English and Bangla communication boards, learning activities, caregiver review, tests, a compiled build and a [downloadable ZIP](littlevoice-app/LittleVoice.zip). The original static demo below remains available.
 
 A **zero-install, functioning browser prototype** for the LittleVoice personalized AAC and communication-learning project. Fictional sample data is included. The app clearly distinguishes browser-based matching from optional local LLM usage.
 

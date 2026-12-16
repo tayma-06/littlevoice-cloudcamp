@@ -6,13 +6,13 @@ A bilingual communication board and practice app for local demonstrations with f
 
 ## Open the app
 
-Use Node.js 24.18 or newer. After cloning this repository, run `npm ci` and `npm run build` from this folder. On Windows you can then double-click **Start LittleVoice.cmd**. You can also start it with the following command.
+Use Node.js 24.18 or newer. The compiled app is included in `dist`, so it can run immediately after cloning. On Windows you can double-click **Start LittleVoice.cmd**. You can also start it with the following command.
 
 ```powershell
 npm.cmd start
 ```
 
-Open [LittleVoice](http://127.0.0.1:4173). Keep the terminal open and use Ctrl+C to stop. Use the following commands to install dependencies and build the app.
+Open [LittleVoice](http://127.0.0.1:4173). Keep the terminal open and use Ctrl+C to stop. To change the source or run tests, install dependencies and rebuild the app.
 
 ```powershell
 npm.cmd ci
