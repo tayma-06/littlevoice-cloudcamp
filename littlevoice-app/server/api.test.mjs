@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { buildLearning } from '../src/learning.mjs'
 import { createApp } from './index.mjs'
 
 async function fixture(t, options = {}) {
@@ -58,6 +59,7 @@ const blank = {
   unlocked: false,
   words: [],
   events: [],
+  learning: buildLearning(),
   reviews: [],
   pending: 0,
 }
@@ -282,6 +284,94 @@ test('local requests, content type, size, field names and ranges are enforced', 
   await a('/word', { ...word, approve: true }, 400)
   await a('/state', {}, 405)
   await a('/unknown', {}, 404)
+})
+
+test('interactions update the learning profile and choose future content', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  assert.deepEqual((await a('/state')).learning.interests, [])
+  await a('/event', { kind: 'choice', tag: 'animals', level: 2 })
+  await a('/event', { kind: 'choice', tag: 'nature', level: 1 })
+  await a('/event', { kind: 'answer', word: 'water', result: 'correct', level: 2 })
+  await a('/event', { kind: 'talk', word: ['water', 'milk'] })
+  const { learning } = await a('/state')
+  assert.equal(learning.updatedAt > 0, true)
+  assert.equal(learning.story.friend, 2)
+  assert.equal(learning.story.place, 1)
+  assert.ok(learning.interests.find((item) => item.tag === 'animals').score > 0)
+  assert.ok(learning.recommendations.some((item) => item.activity === 'story'))
+  assert.ok(learning.skills.find((item) => item.id === 'words').evidence >= 2)
+})
+
+test('choice and answer events accept only meaningful, bounded signals', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  await a('/state')
+  await a('/event', { kind: 'choice' }, 400)
+  await a('/event', { kind: 'choice', tag: 'cats' }, 400)
+  await a('/event', { kind: 'choice', tag: 'animals', level: 9 }, 400)
+  await a('/event', { kind: 'answer', word: 'water' }, 400)
+  await a('/event', { kind: 'answer', word: 'water', result: 'maybe' }, 400)
+  await a('/event', { kind: 'answer', word: 'unrecognized', result: 'correct' }, 400)
+  await a('/event', { kind: 'talk', word: 'water', tag: 'needs' }, 400)
+  await a('/event', { kind: 'play', result: 'correct' }, 400)
+  await a('/event', { kind: 'choice', tag: 'animals', level: 1 })
+  await a('/event', { kind: 'answer', word: 'water', result: 'retry', level: 3 })
+  const { events } = await a('/state')
+  assert.deepEqual(events.map(({ tag, result, level }) => ({ tag, result, level })), [
+    { tag: 'animals', result: undefined, level: 1 },
+    { tag: undefined, result: 'retry', level: 3 },
+  ])
+})
+
+test('only a caregiver can verify inferred interests or set the challenge level', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  await a('/state')
+  await a('/event', { kind: 'choice', tag: 'animals', level: 1 })
+  await a('/learning/interest', { tag: 'animals', choice: 'favorite' }, 403)
+  await a('/learning/difficulty', { level: 'stretch' }, 403)
+  await a('/unlock', pin)
+  await a('/learning/interest', { tag: 'cats', choice: 'favorite' }, 400)
+  await a('/learning/interest', { tag: 'animals', choice: 'sometimes' }, 400)
+  await a('/learning/difficulty', { level: 'hard' }, 400)
+  const favorite = await a('/learning/interest', { tag: 'animals', choice: 'favorite' })
+  assert.equal(favorite.learning.interests[0].choice, 'favorite')
+  assert.equal(favorite.learning.interests[0].score > 0, true)
+  const hidden = await a('/learning/interest', { tag: 'animals', choice: 'hidden' })
+  assert.equal(hidden.learning.interests[0].score, 0)
+  assert.equal(hidden.learning.recommendations.some((item) => item.tag === 'animals'), false)
+  const stretch = await a('/learning/difficulty', { level: 'stretch' })
+  assert.equal(stretch.learning.difficulty, 'stretch')
+  const reset = await a('/learning/interest', { tag: 'animals', choice: 'auto' })
+  assert.deepEqual(reset.learning.overrides, { interests: {}, difficulty: 'stretch' })
+  assert.equal((await a('/learning/difficulty', { level: 'auto' })).learning.difficulty, 'gentle')
+})
+
+test('the plan route uses the structured profile without changing state', async (t) => {
+  const seen = []
+  const { client } = await fixture(t, {
+    personalizer: async (learning, words) => {
+      seen.push({ interests: learning.interests.length, words: words.length })
+      return {
+        plan: [['Mock focus', 'মক']],
+        recommendations: [],
+        story: { friend: 2, place: 2, mood: 2, line: ['Line', 'লাইন'] },
+        model: true,
+        promptVersion: 'test',
+      }
+    },
+  })
+  const a = client()
+  await a('/state')
+  await a('/event', { kind: 'choice', tag: 'games', level: 0 })
+  const plan = await a('/learning/plan')
+  assert.deepEqual(seen, [{ interests: 1, words: 0 }])
+  assert.equal(plan.model, true)
+  assert.deepEqual(plan.plan, [['Mock focus', 'মক']])
+  assert.equal(plan.story.friend, 2)
+  const state = await a('/state')
+  assert.deepEqual(await a('/state'), state)
 })
 
 test('static files are confined to the requested directory and deep links get the app shell', async (t) => {

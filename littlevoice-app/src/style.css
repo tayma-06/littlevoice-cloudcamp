@@ -133,6 +133,29 @@ html:lang(bn) :is(h1, h2, h3) {
   background: white;
   min-width: 0;
 }
+.picked {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  background: #f5f0ff;
+  border-color: var(--edge);
+}
+.picked > svg {
+  color: var(--purple);
+  flex-shrink: 0;
+}
+.picked > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.picked h2 {
+  font-size: 21px;
+}
+.picked p,
+.picked small {
+  color: var(--muted);
+}
 .primary,
 .secondary,
 .back,

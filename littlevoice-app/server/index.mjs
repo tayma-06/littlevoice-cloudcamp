@@ -5,6 +5,7 @@ import { dirname, extname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RequestError, protectedPaths, validate } from './input.mjs'
 import { rank } from './rank.mjs'
+import { personalize } from './personalize.mjs'
 import { Households } from './store.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -114,6 +115,7 @@ export function createApp({
   distDir = resolve(root, 'dist'),
   now = Date.now,
   ranker = rank,
+  personalizer = personalize,
 } = {}) {
   if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 })
   const db = new Households(databasePath)
@@ -124,7 +126,7 @@ export function createApp({
     const url = req.url.split('?')[0]
     if (!url.startsWith('/api/')) return servePage(req, res, distDir, url)
     const path = url.substring(4)
-    const reading = path === '/state'
+    const reading = path === '/state' || path === '/learning/plan'
     if (req.method !== (reading ? 'GET' : 'POST')) throw new RequestError('Method not allowed.', 405)
     const data = reading ? {} : validate(path, await readJson(req))
     const time = now()
@@ -134,6 +136,15 @@ export function createApp({
       const session = db.session(home, access, time, false)
       db.checkShortlist(session.id, data)
       return send(res, 200, await ranker(data))
+    }
+    if (path === '/learning/plan') {
+      const planned = db.transact(() => {
+        const session = db.session(home, access, time, true)
+        db.prune(time)
+        return { session, state: db.snapshot(session, time) }
+      })
+      setCookies(res, planned.session)
+      return send(res, 200, await personalizer(planned.state.learning, planned.state.words))
     }
 
     const result = db.transact(() => {
@@ -152,7 +163,7 @@ export function createApp({
       } else if (!reading) {
         db.update(session.id, path, data, time)
       }
-      return { session, state: db.snapshot(session) }
+      return { session, state: db.snapshot(session, time) }
     })
     if (result instanceof RequestError) throw result
     setCookies(res, result.session)

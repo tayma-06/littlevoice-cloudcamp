@@ -24,7 +24,8 @@ The server binds to IPv4 loopback. Use the same hostname and browser profile eac
 A caregiver should set the PIN on first use. Whoever sets the first PIN controls that browser's caregiver space. Five consecutive incorrect PINs trigger a one-minute cooldown. Caregiver access expires after 15 minutes without authenticated API activity. Lock the caregiver space before handing the device back. No password recovery or device sync is included.
 
 * Child mode can read the name, practice goal, microphone preference, approved vocabulary, usage events and pending count. Only an unlocked caregiver sees pending text or changes approved words.
-* Events contain a kind, server timestamp and optional approved word ID. The API retains at most 2,000 events per household for 90 days and up to 50 pending reviews for 30 days. It removes expired items on startup and state operations. A deleted word's ID can remain in past events until expiration.
+* Events contain a kind, server timestamp and optional approved word ID. `choice` events add a `tag` and optional `level`; `answer` events add `tag`, `result` (`correct` or `retry`) and `level` (0–2). Accepted tags are `animals`, `nature`, `feelings`, `games`, `routines`, `needs`, `social`, `stories`, `places`, `actions` and `objects`. The API retains at most 2,000 events per household for 90 days and up to 50 pending reviews for 30 days. It removes expired items on startup and state operations. A deleted word's ID can remain in past events until expiration.
+* `learning_overrides` stores caregiver decisions separately from events. Child-mode state includes the derived profile but never the raw evidence text. `GET /api/learning/plan` is read-only; it does not create an event.
 * Only explicit review submissions store attempted phrases for review. Approving a review copies its attempt into a word alias. Dismissing it deletes the review. Ranking requests do not save input or send audio to the API. Browser speech recognition is separate and may use a browser vendor's service when enabled.
 * Reset erases that household's server data, including its PIN, then starts a new household. Reset before clearing cookies. Clearing a cookie alone removes access and leaves records on disk. Approved vocabulary and profile data remain until removed or reset.
 * The SQLite file contains readable text. This setup assumes a trusted local device. Do not expose the server publicly or store sensitive child data. A production service would need stronger identity, consent, storage protection, recovery and retention controls.
@@ -45,14 +46,27 @@ All successful routes except `/rank` return the updated state. Timestamps use mi
   "words": [],
   "events": [],
   "reviews": [],
-  "pending": 0
+  "pending": 0,
+  "learning": {
+    "version": "littlevoice-learning-v1",
+    "interests": [],
+    "skills": [],
+    "difficulty": "gentle",
+    "recommendations": [],
+    "plan": [],
+    "story": { "friend": 0, "place": 0, "mood": 0, "line": ["", ""] },
+    "overrides": { "interests": {}, "difficulty": "auto" },
+    "model": false,
+    "updatedAt": 0
+  }
 }
 ```
 
 | Route | Body and behavior |
 | --- | --- |
 | `GET /api/state` | Read state or initialize a household. |
-| `POST /api/event` | Send `kind` and optional `word`. Kinds are `talk`, `play`, `story`, `adventure`, `confirmed` and `rejected`. Each word ID must belong to the starter board or this household's approved words. A `talk` event accepts up to six IDs in an array. Each tile counts toward word frequency and the message earns one star. |
+| `POST /api/event` | Send `kind` and optional `word`. Kinds are `talk`, `play`, `story`, `adventure`, `confirmed`, `rejected`, `choice` and `answer`. Each word ID must belong to the starter board or this household's approved words. A `talk` event accepts up to six IDs in an array. `choice` accepts `tag` and `level`; `answer` also accepts `result`. Each tile counts toward word frequency and the message earns one star; `choice` and `answer` update the learning profile without adding stars. |
+| `GET /api/learning/plan` | Return a derived three-step plan using the current profile. Personalization never mutates saved state. |
 | `POST /api/review` | Send `attempt`, `en` and optional `bn`. Queues the request with an ID and timestamp. |
 | `POST /api/unlock` | Send `pin` as a string of 4–8 digits. Sets the initial PIN or verifies it. |
 | `POST /api/lock` | Send `{}` to revoke caregiver access. |
@@ -65,6 +79,8 @@ All successful routes except `/rank` return the updated state. Timestamps use mi
 | `POST /api/profile` | Send `name` (1–40 code points), `goal` (integer 1–10) and `mic` (boolean). |
 | `POST /api/word` | Send `en`, `icon`, optional `bn` and optional `alias`. Adds an approved word with a generated ID. Limit of 128 custom words per household. |
 | `POST /api/word/delete` | Send `id` to remove a custom word. |
+| `POST /api/learning/interest` | Send `tag` and `choice` as `favorite`, `hide` or `keep`. Explicit caregiver decisions override inferred interests. |
+| `POST /api/learning/difficulty` | Send `level` as `auto`, `gentle`, `steady` or `stretch`. Overrides the inferred challenge level. |
 | `POST /api/review/resolve` | Send `id` and `approve` (boolean). Approval accepts optional corrected `en`, `bn` and `icon`. Inserting a word and removing its pending review happen in one transaction. |
 | `POST /api/reset` | Send `{}` to permanently delete this household and replace its cookies. |
 
@@ -82,6 +98,12 @@ The board uses [findMatches](../src/match.mjs) locally. When it has several poss
 ```
 
 The response to this single-match example is `{"ids":["water"],"model":false}`. For multiple matches, [rank.mjs](rank.mjs) can ask the configured local model to order the known IDs. It falls back to the input order on a timeout, connection error or invalid response. The child still chooses whether to communicate a suggestion.
+
+### Adaptive learning
+
+[learning.mjs](../src/learning.mjs) is a pure rule engine shared by the server and the browser-only fallback. It reads the household's retained events and approved/custom words, then returns interests with frequency, recency and trend, skill observations with accuracy, an inferred difficulty, three recommendations, a three-step plan and story defaults. `updatedAt` is the newest event timestamp, or `0` when no events exist. Explicit caregiver overrides are applied last.
+
+[personalize.mjs](personalize.mjs) is the optional constrained generator used by `/api/learning/plan`. It sends the profile's derived options to the same loopback Ollama endpoint used by the ranker when `LITTLEVOICE_MODEL` is set. The model may only reorder a fixed list of activity/theme pairs, choose one focus skill and choose indexes from three small story lists. `applyGenerated` rejects duplicates, unknown IDs, malformed objects and out-of-range indexes; on any failure the route returns the rule-based plan with `model: false`. The prompt version is included in the response so generated content can be compared across runs.
 
 ### Errors
 

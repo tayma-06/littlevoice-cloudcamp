@@ -21,13 +21,17 @@ npm.cmd run build
 
 On macOS or Linux use `npm` in place of `npm.cmd`. For live editing run `npm run dev` and visit [the development server](http://127.0.0.1:5173) with the production server stopped. Both modes use the same local API port by default.
 
+## Static hosting
+
+The repository's `netlify.toml` builds this app with Node 24 and publishes `dist`. When the Node API is unavailable, the browser stores the same household state in `localStorage`. Netlify visitors therefore get their own demo data and a demo-only caregiver PIN gate; there is no server-side storage, account recovery or cross-device sync. The local Node/SQLite server is used only when the app is opened from `127.0.0.1` or `localhost`.
+
 ## Try it
 
 1. Open **Caregiver** and set a PIN before handing over the device. The first visitor to this area can choose the PIN. Use a made-up name and keep the PIN handy. The demo has no account recovery.
 2. On **Home**, select **Water**. Read the full sentence before saying it or adding it to a message. In **My words**, choose more pictures, undo the last selection, remove one tile, clear the whole message or speak. Six phrases fit in a message.
 3. In **Understand Me**, try `i wan wawa`. Select **Yes, say it** or **Something else**. Try `i wan cookie` and use **Ask caregiver** to propose a meaning. Approve the request in **Caregiver**. Repeat the attempt and check the new suggestion.
 4. Switch languages from the globe menu and try `পানি চাই`. The app remembers the selected language.
-5. Try **Play Together**, **Tell a Story** and **Everyday Adventures**. The listening game mixes short, approved custom phrases into its rounds. Check **My stars** for the day's completed activities. A star means someone chose a message or completed a practice activity. It provides no measure of speech development.
+5. Try **Play Together**, **Tell a Story** and **Everyday Adventures**. The listening game mixes short, approved custom phrases into its rounds. Choose a favorite topic or answer a practice question, then open **Caregiver → Learning** to see the observed interest and mark it **Favorite**, **Hide** or **Keep**. Use **Surprise me** in **Tell a Story** to follow the current plan. Check **My stars** for the day's completed activities. A star means someone chose a message or completed a practice activity; content choices and answers are tracked for personalization but do not add stars. It provides no measure of speech development.
 
 ## How speech works
 
@@ -39,11 +43,15 @@ On macOS or Linux use `npm` in place of `npm.cmd`. For live editing run `npm run
 
 **Optional local ranking.** For an already installed Ollama model, set `$env:LITTLEVOICE_MODEL = 'qwen2.5:3b'` in PowerShell before starting the server. Without this variable, matching works entirely by the rules above. To exercise ranking, add a second approved meaning for the same sound. Only an ambiguous shortlist triggers an optional request. The server verifies the shortlist against this household's vocabulary. It contacts only Ollama on loopback. Model output must be a permutation of the supplied IDs. Invalid output or a timeout preserves the original list. See [the versioned prompt](server/rank.mjs).
 
-The local version uses React, TypeScript, Vite, Node HTTP and SQLite. Games and stories use curated content. It does not include Whisper, vector retrieval, remote accounts or cross-device synchronization. None of the speech or ranking behavior has been validated on children's speech.
+**Adaptive learning.** Message use, confirmed suggestions, game answers, story choices and routine steps become small bounded events (`tag`, `result`, `level`). A rule-based profiler combines frequency, recency and accuracy into `interests`, `skills`, `difficulty`, `recommendations`, `plan` and `story`. Games then favor high-interest words, adjust the number of choices to the current challenge level, and open stories with the last liked friend and place. **Surprise me** asks the local API for `/api/learning/plan` without changing saved state. In **Caregiver → Learning**, an adult can see the evidence behind each inferred interest and choose **Favorite**, **Hide** or **Keep**, or set the challenge level to `auto`, `gentle`, `steady` or `stretch`. Inference uses only fixed IDs from curated themes and approved words; no new child text is stored from this flow.
+
+The optional model from `LITTLEVOICE_MODEL` can also propose a three-step plan. It receives only the allowed activity/theme/skill IDs and story option indexes, and every returned ID is verified before use. A timeout, connection error or malformed answer falls back to the rule-based profile. This is a local demonstration of constrained personalization, not an assessment of language development or therapy need.
+
+The local version uses React, TypeScript, Vite, Node HTTP and SQLite. Games and stories use curated content. It does not include Whisper, vector retrieval, remote accounts or cross-device synchronization. None of the speech, ranking or adaptive-learning behavior has been validated on children's speech.
 
 ## Data and testing
 
-Use the same browser profile and host to revisit a household. A random HTTP-only cookie grants access to that household’s child view. The caregiver PIN gates review text, editing and deletion. The SQLite database holds readable text under `.littlevoice/`. Reset from the caregiver area before clearing cookies. Clearing cookies alone leaves data on disk. The browser also saves language choice and story selections. See [API and retention details](server/README.md).
+Use the same browser profile and host to revisit a household. A random HTTP-only cookie grants access to that household’s child view. The caregiver PIN gates review text, editing, learning overrides and deletion. The SQLite database holds readable text and learning overrides under `.littlevoice/`. Reset from the caregiver area before clearing cookies. Clearing cookies alone leaves data on disk. The browser also saves language choice and story selections. See [API and retention details](server/README.md).
 
 Keep the app on a trusted local device using fictional information. Real use would require appropriate consent, protected storage, account recovery, access review and participatory testing with children, families and qualified practitioners.
 

@@ -45,7 +45,9 @@ test('matching never speaks before confirmation and can be rejected', async ({ p
   await page.getByText('Try again').click()
   await page.getByText('help me').click()
   await page.getByText('Yes, say it').click()
-  expect(await page.evaluate(() => sessionStorage.getItem('speech'))).toBe('Please help me')
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem('speech')))
+    .toBe('Please help me')
   await page.getByRole('link', { name: 'My stars' }).click()
   await expect(page.locator('.reward h3')).toContainText('1 / 3')
 })

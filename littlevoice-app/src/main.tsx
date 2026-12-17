@@ -10,6 +10,7 @@ import {
   Grid2X2,
   House,
   MessageCircleMore,
+  Sparkles,
   Star,
   UserRound,
   Volume2,
@@ -18,7 +19,16 @@ import {
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/noto-sans-bengali'
 import './style.css'
-import { localRead, localSave, request, type Lang, type Post, type State, type Usage } from './api'
+import {
+  localRead,
+  localSave,
+  request,
+  type Lang,
+  type Post,
+  type RecordEvent,
+  type State,
+  type Usage,
+} from './api'
 import { Picture, tiles, title, type Tile } from './words'
 import { readAloud, stopSpeech } from './speech'
 import { Board, Understand } from './Talk'
@@ -31,6 +41,7 @@ const activities = [
   ['story', 'Tell a Story', 'গল্প বলি', 'Create your own tale', 'নিজের গল্প বানাও'],
   ['adventure', 'Everyday Adventures', 'রোজকার অভিযান', 'Practice daily routines', 'রোজকার কাজ শিখি'],
 ] as const
+const starKinds = new Set<Usage['kind']>(['talk', 'play', 'story', 'adventure', 'confirmed'])
 const sections = [
   ['home', 'Home', 'হোম', House],
   ['words', 'My words', 'আমার শব্দ', Grid2X2],
@@ -245,8 +256,8 @@ function App() {
       ),
     )
   }
-  function record(kind: Usage['kind'], word?: Usage['word']) {
-    void post('/event', { kind, word }).catch(() =>
+  const record: RecordEvent = (kind, word, detail) => {
+    void post('/event', { kind, word, ...detail }).catch(() =>
       notify(t('Couldn’t save this activity.', 'কাজটি সংরক্ষণ করা যায়নি।')),
     )
   }
@@ -270,9 +281,9 @@ function App() {
   const name = lang === 'bn' && state.name === 'Rumi' ? 'রুমি' : state.name
   const count = (n: number) => n.toLocaleString(lang)
   const today = state.events.filter(
-    (e) => e.kind !== 'rejected' && new Date(e.at).toDateString() === new Date().toDateString(),
+    (e) => starKinds.has(e.kind) && new Date(e.at).toDateString() === new Date().toDateString(),
   )
-  const props = { lang, words, speak, record }
+  const props = { lang, words, speak, record, learning: state.learning }
   const label = (id: string) => {
     const w = words.find((w) => w.id === id)
     return w ? title(w, lang) : t('Removed word', 'মুছে ফেলা শব্দ')
@@ -362,6 +373,26 @@ function App() {
                 </button>
               </div>
             </section>
+            {state.learning.recommendations.length > 0 && (
+              <section className="picked panel">
+                <Sparkles size={30} aria-hidden="true" />
+                <div>
+                  <h2>
+                    {t('Picked for ' + name, name + 'র জন্য বেছে নেওয়া')}
+                    {state.learning.model && (
+                      <small>
+                        {t(' · shaped by the local model', ' · স্থানীয় মডেলের সাহায্যে')}
+                      </small>
+                    )}
+                  </h2>
+                  <p>{t(...state.learning.recommendations[0].reason)}</p>
+                </div>
+                <button className="primary" onClick={() => go(state.learning.recommendations[0].activity)}>
+                  {t(...state.learning.recommendations[0].label)}
+                  <ArrowRight size={19} />
+                </button>
+              </section>
+            )}
             <section>
               <div className="section-top">
                 <h2>{t('Choose an activity', 'একটি কাজ বেছে নাও')}</h2>
@@ -414,6 +445,8 @@ function App() {
             name={name}
             words={words}
             speak={speak}
+            record={record}
+            learning={state.learning}
             onComplete={() => record(page)}
           />
         )}

@@ -154,6 +154,35 @@
   width: auto;
   font-weight: 800;
 }
+.cg-tag {
+  border-radius: 16px;
+  padding: 6px 13px;
+  background: #f1edff;
+  color: #5b459a;
+  font-size: 15px;
+  font-weight: 800;
+}
+.cg-interest {
+  display: grid;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.cg-interest .cg-row:last-child {
+  gap: 7px;
+}
+.cg-interest button {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 15px;
+}
+.cg-plan {
+  margin: 0;
+  padding-inline-start: 22px;
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
 .cg-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);

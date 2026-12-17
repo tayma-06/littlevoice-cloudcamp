@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import { DatabaseSync } from 'node:sqlite'
 import { baseWords } from '../src/vocabulary.mjs'
 import { findMatches } from '../src/match.mjs'
+import { buildLearning, emptyOverrides, normalizeOverrides } from '../src/learning.mjs'
 import { RequestError } from './input.mjs'
 
 const day = 86_400_000
@@ -42,7 +43,7 @@ export class Households {
       CREATE INDEX IF NOT EXISTS words_owner ON words(owner);
       CREATE TABLE IF NOT EXISTS events (
         owner TEXT NOT NULL REFERENCES households(id) ON DELETE CASCADE,
-        kind TEXT NOT NULL, word TEXT, at INTEGER NOT NULL
+        kind TEXT NOT NULL, word TEXT, tag TEXT, result TEXT, level INTEGER, at INTEGER NOT NULL
       ) STRICT;
       CREATE INDEX IF NOT EXISTS events_owner ON events(owner, at);
       CREATE TABLE IF NOT EXISTS reviews (
@@ -50,7 +51,19 @@ export class Households {
         id TEXT PRIMARY KEY, attempt TEXT NOT NULL, en TEXT NOT NULL, bn TEXT NOT NULL, at INTEGER NOT NULL
       ) STRICT;
       CREATE INDEX IF NOT EXISTS reviews_owner ON reviews(owner, at);
+      CREATE TABLE IF NOT EXISTS learning_overrides (
+        owner TEXT PRIMARY KEY REFERENCES households(id) ON DELETE CASCADE,
+        data TEXT NOT NULL
+      ) STRICT;
     `)
+    const columns = this.db.prepare('PRAGMA table_info(events)').all().map((column) => column.name)
+    for (const [name, type] of [
+      ['tag', 'TEXT'],
+      ['result', 'TEXT'],
+      ['level', 'INTEGER'],
+    ]) {
+      if (!columns.includes(name)) this.db.exec(`ALTER TABLE events ADD COLUMN ${name} ${type}`)
+    }
   }
 
   close() {
@@ -137,6 +150,25 @@ export class Households {
       .all(owner)
   }
 
+  learningOverrides(owner) {
+    const row = this.db.prepare('SELECT data FROM learning_overrides WHERE owner = ?').get(owner)
+    if (!row) return emptyOverrides()
+    try {
+      return normalizeOverrides(JSON.parse(row.data))
+    } catch {
+      return emptyOverrides()
+    }
+  }
+
+  setLearningOverrides(owner, overrides) {
+    this.db
+      .prepare(
+        `INSERT INTO learning_overrides(owner, data) VALUES (?, ?)
+       ON CONFLICT(owner) DO UPDATE SET data = excluded.data`,
+      )
+      .run(owner, JSON.stringify(overrides))
+  }
+
   checkShortlist(owner, { text, candidates }) {
     // Rebuild from this household's approved data before sending anything to a model.
     // Already validated candidate IDs are unique, so matching every item and count suffices.
@@ -180,8 +212,16 @@ export class Households {
         // Existing rows contain a single ID. Only a multi-picture message needs JSON.
         const value = Array.isArray(data.word) ? JSON.stringify(data.word) : data.word
         this.db
-          .prepare('INSERT INTO events(owner, kind, word, at) VALUES (?, ?, ?, ?)')
-          .run(owner, data.kind, value, now)
+          .prepare('INSERT INTO events(owner, kind, word, tag, result, level, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run(
+            owner,
+            data.kind,
+            value,
+            data.tag ?? null,
+            data.result ?? null,
+            data.level ?? null,
+            now,
+          )
         this.db
           .prepare(
             `DELETE FROM events WHERE rowid IN
@@ -220,29 +260,50 @@ export class Households {
         this.db.prepare('DELETE FROM reviews WHERE id = ? AND owner = ?').run(data.id, owner)
         break
       }
+      case '/learning/interest': {
+        const overrides = this.learningOverrides(owner)
+        if (data.choice === 'auto') delete overrides.interests[data.tag]
+        else overrides.interests[data.tag] = data.choice
+        this.setLearningOverrides(owner, overrides)
+        break
+      }
+      case '/learning/difficulty': {
+        const overrides = this.learningOverrides(owner)
+        overrides.difficulty = data.level
+        this.setLearningOverrides(owner, overrides)
+        break
+      }
       default:
         throw new RequestError('Route not found.', 404)
     }
   }
 
-  snapshot({ id, unlocked }) {
+  snapshot({ id, unlocked }, now = Date.now()) {
     const row = this.db
       .prepare('SELECT name, goal, mic, pin_hash IS NOT NULL AS pinSet FROM households WHERE id = ?')
       .get(id)
     const events = this.db
-      .prepare('SELECT kind, word, at FROM events WHERE owner = ? ORDER BY at, rowid')
+      .prepare('SELECT kind, word, tag, result, level, at FROM events WHERE owner = ? ORDER BY at, rowid')
       .all(id)
     const pending = this.db.prepare('SELECT count(*) AS n FROM reviews WHERE owner = ?').get(id).n
+    const history = events.map(({ kind, at, word, tag, result, level }) => ({
+      kind,
+      at,
+      ...(word ? { word: word.startsWith('[') ? JSON.parse(word) : word } : {}),
+      ...(tag ? { tag } : {}),
+      ...(result ? { result } : {}),
+      ...(level !== null ? { level } : {}),
+    }))
+    const words = this.words(id)
     return {
       name: row.name,
       goal: row.goal,
       pinSet: Boolean(row.pinSet),
       unlocked,
       mic: Boolean(row.mic),
-      words: this.words(id),
-      events: events.map(({ kind, at, word }) =>
-        word ? { kind, at, word: word.startsWith('[') ? JSON.parse(word) : word } : { kind, at },
-      ),
+      words,
+      events: history,
+      learning: buildLearning({ events: history, words, overrides: this.learningOverrides(id), now }),
       reviews: unlocked
         ? this.db
             .prepare(

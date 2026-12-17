@@ -1,3 +1,5 @@
+import { themeIds } from '../src/learning.mjs'
+
 // Only route-specific fields are accepted. Never persist unreviewed free text as an event.
 export class RequestError extends Error {
   constructor(message, status = 400) {
@@ -46,20 +48,64 @@ function phrase(body) {
   }
 }
 
-export const protectedPaths = new Set(['/profile', '/word', '/word/delete', '/review/resolve', '/reset'])
-const eventKinds = new Set(['talk', 'play', 'story', 'adventure', 'confirmed', 'rejected'])
+export const protectedPaths = new Set([
+  '/profile',
+  '/word',
+  '/word/delete',
+  '/review/resolve',
+  '/learning/interest',
+  '/learning/difficulty',
+  '/reset',
+])
+const eventKinds = new Set(['talk', 'play', 'story', 'adventure', 'confirmed', 'rejected', 'choice', 'answer'])
+const resultKinds = new Set(['correct', 'retry'])
+const choices = new Set(['auto', 'favorite', 'hidden'])
+const levels = new Set(['auto', 'gentle', 'steady', 'stretch'])
+
+function level(value, min, max) {
+  if (!Number.isInteger(value) || value < min || value > max) invalid()
+  return value
+}
 
 export function validate(path, body) {
   switch (path) {
     case '/event': {
-      fields(body, ['kind', 'word'])
+      fields(body, ['kind', 'word', 'tag', 'result', 'level'])
       if (!eventKinds.has(body.kind)) invalid()
       if (Array.isArray(body.word)) {
         if (body.kind !== 'talk' || !body.word.length || body.word.length > 6) invalid()
         return { kind: body.kind, word: body.word.map(id) }
       }
-      return { kind: body.kind, word: body.word === undefined ? null : id(body.word) }
+      const word = body.word === undefined ? null : id(body.word)
+      if (body.kind === 'choice') {
+        if (!themeIds.includes(body.tag)) invalid()
+        return {
+          kind: body.kind,
+          word,
+          tag: body.tag,
+          ...(body.level === undefined ? {} : { level: level(body.level, 0, 2) }),
+        }
+      }
+      if (body.kind === 'answer') {
+        if (!word || !resultKinds.has(body.result)) invalid()
+        return {
+          kind: body.kind,
+          word,
+          result: body.result,
+          ...(body.level === undefined ? {} : { level: level(body.level, 1, 3) }),
+        }
+      }
+      if (body.tag !== undefined || body.result !== undefined || body.level !== undefined) invalid()
+      return { kind: body.kind, word }
     }
+    case '/learning/interest':
+      fields(body, ['tag', 'choice'])
+      if (!themeIds.includes(body.tag) || !choices.has(body.choice)) invalid()
+      return { tag: body.tag, choice: body.choice }
+    case '/learning/difficulty':
+      fields(body, ['level'])
+      if (!levels.has(body.level)) invalid()
+      return { level: body.level }
     case '/review':
       fields(body, ['attempt', 'en', 'bn'])
       return { attempt: text(body.attempt), en: text(body.en), bn: text(body.bn ?? '', 100, true) }

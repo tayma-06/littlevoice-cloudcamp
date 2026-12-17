@@ -12,7 +12,17 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-react'
-import { localRead, localSave, type Lang } from './api'
+import {
+  localRead,
+  localSave,
+  request,
+  type Lang,
+  type Learning,
+  type Personalization,
+  type RecordEvent,
+  type Theme,
+} from './api'
+import { themeForWord } from './learning.mjs'
 import { Picture, baseWords, title, type Tile } from './words'
 import './activities.css'
 
@@ -22,6 +32,8 @@ type Props = {
   name: string
   words: Tile[]
   speak: (line: string) => void
+  record: RecordEvent
+  learning: Learning
   onComplete: () => void
 }
 type Pair = [string, string]
@@ -86,7 +98,11 @@ function shuffle<T>(source: T[]) {
   }
   return a
 }
-function makeRounds(game: number, words: Tile[]) {
+function interestScore(id: string, learning: Learning) {
+  const tag = themeForWord(id)
+  return learning.interests.find((item) => item.tag === tag)?.score ?? 0
+}
+function makeRounds(game: number, words: Tile[], learning: Learning) {
   const pool = baseWords.filter((w) =>
     game === 1 ? Object.hasOwn(clues, w.id) : !['yes', 'no', 'thanks', 'love'].includes(w.id),
   )
@@ -99,14 +115,17 @@ function makeRounds(game: number, words: Tile[]) {
         !pool.some((p) => title(p, 'en').toLowerCase() === w.en.toLowerCase() || title(p, 'bn') === w.bn),
     ),
   )
-  const targets = shuffle(pool).slice(0, 5)
+  const targets = shuffle(pool)
+    .sort((a, b) => interestScore(b.id, learning) - interestScore(a.id, learning))
+    .slice(0, 5)
   if (game === 2 && practice.length) targets.splice(1, Math.min(2, practice.length), ...practice.slice(0, 2))
+  const options = learning.difficulty === 'gentle' ? 2 : learning.difficulty === 'stretch' ? 4 : 3
   return targets.map((target) => ({
     target,
-    options: shuffle([target, ...shuffle(pool.filter((w) => w.id !== target.id)).slice(0, 2)]),
+    options: shuffle([target, ...shuffle(pool.filter((w) => w.id !== target.id)).slice(0, options - 1)]),
   }))
 }
-function Play({ lang, name, words, speak, onComplete }: Props) {
+function Play({ lang, name, words, speak, record, learning, onComplete }: Props) {
   const [game, setGame] = useState(-1)
   const [rounds, setRounds] = useState<ReturnType<typeof makeRounds>>([])
   const [index, setIndex] = useState(0)
@@ -114,11 +133,12 @@ function Play({ lang, name, words, speak, onComplete }: Props) {
   const [reveal, setReveal] = useState(false)
   const t = translate(lang)
   function start(i: number) {
+    record('choice', undefined, { tag: 'games', level: i })
     setGame(i)
     setIndex(0)
     setChoice(undefined)
     setReveal(false)
-    setRounds(makeRounds(i, words))
+    setRounds(makeRounds(i, words, learning))
   }
   if (game < 0) return <Chooser mode="play" lang={lang} entries={games} start={start} />
   if (index === 5) return <Finish lang={lang} again={() => start(game)} menu={() => setGame(-1)} />
@@ -126,6 +146,7 @@ function Play({ lang, name, words, speak, onComplete }: Props) {
   const question =
     game === 1 ? t(...clues[target.id]) : t('Can you find ', 'খুঁজে নাও ') + title(target, lang) + '?'
   const correct = target.id === choice?.id
+  const challenge = learning.difficulty === 'gentle' ? 1 : learning.difficulty === 'stretch' ? 3 : 2
   function next() {
     if (index === 4) onComplete()
     setIndex(index + 1)
@@ -146,6 +167,12 @@ function Play({ lang, name, words, speak, onComplete }: Props) {
       <h2 aria-live="polite">
         {game === 2 && !reveal ? t('Listen, then pick a picture', 'শুনে ছবি বেছে নাও') : question}
       </h2>
+      {learning.interests.length > 0 && (
+        <p className="act-picked">
+          <Sparkles size={17} />
+          {t('Pictures chosen from what ' + name + ' enjoys', name + 'র পছন্দ থেকে ছবি বেছে নেওয়া')}
+        </p>
+      )}
       <div className="act-actions">
         <button className="secondary" onClick={() => speak(question)}>
           <Volume2 />
@@ -164,7 +191,13 @@ function Play({ lang, name, words, speak, onComplete }: Props) {
             className="word"
             disabled={correct}
             aria-pressed={choice === w}
-            onClick={() => setChoice(w)}
+            onClick={() => {
+              setChoice(w)
+              record('answer', target.id, {
+                result: w.id === target.id ? 'correct' : 'retry',
+                level: challenge,
+              })
+            }}
           >
             <Picture icon={w.icon} />
             {title(w, lang)}
@@ -279,11 +312,12 @@ const steps: Entry[][] = [
     ['rest', ['Get comfortable', 'আরাম করে শুয়ে পড়ো'], ['Good night!', 'শুভরাত্রি!']],
   ],
 ]
-function Adventure({ lang, speak, onComplete }: Props) {
+function Adventure({ lang, speak, record, onComplete }: Props) {
   const [routine, select] = useState(-1)
   const [index, setIndex] = useState(0)
   const t = translate(lang)
   function start(i: number) {
+    record('choice', undefined, { tag: 'routines', level: i })
     select(i)
     setIndex(0)
   }
@@ -361,9 +395,16 @@ function savedStories(): StoryKey[] {
   }
 }
 const picture = ([animal, place]: StoryKey) => '/scene-' + (animal * 3 + place) + '.webp'
-function Story({ lang, name, speak, onComplete }: Props) {
+function Story({ lang, name, speak, record, learning, onComplete }: Props) {
   const t = translate(lang)
-  const [key, choose] = useState<StoryKey>([0, 0, 0])
+  const clamp = (value: number) => (Number.isInteger(value) && value >= 0 && value < 3 ? value : 0)
+  const [key, choose] = useState<StoryKey>(() => [
+    clamp(learning.story.friend),
+    clamp(learning.story.place),
+    clamp(learning.story.mood),
+  ])
+  const [line, setLine] = useState<Pair>(learning.story.line)
+  const [busy, setBusy] = useState(false)
   const [page, turn] = useState(-1)
   const [saved, save] = useState(savedStories)
   const [storageError, showError] = useState(false)
@@ -377,6 +418,19 @@ function Story({ lang, name, speak, onComplete }: Props) {
     save(next)
     localSave('lv-stories', JSON.stringify(next))
     showError(localRead('lv-stories') !== JSON.stringify(next))
+  }
+  async function surprise() {
+    if (busy) return
+    setBusy(true)
+    try {
+      const plan = await request<Personalization>('/learning/plan')
+      choose([clamp(plan.story.friend), clamp(plan.story.place), clamp(plan.story.mood)])
+      setLine(plan.story.line)
+    } catch {
+      setLine(learning.story.line)
+    } finally {
+      setBusy(false)
+    }
   }
   const isSaved = saved.some((s) => String(s) === String(key))
   const warning = storageError && (
@@ -394,6 +448,12 @@ function Story({ lang, name, speak, onComplete }: Props) {
             alt={t(...friends[animal]) + ' · ' + t(...places[place])}
           />
           <div className="story-tools">
+            {learning.interests.length > 0 && (
+              <p className="act-picked">
+                <Sparkles size={17} />
+                {t('Chosen from what ' + name + ' enjoys', name + 'র পছন্দ থেকে বেছে নেওয়া')}
+              </p>
+            )}
             {[friends, places, moods].map((items, i) => (
               <fieldset key={i}>
                 <legend>
@@ -414,6 +474,10 @@ function Story({ lang, name, speak, onComplete }: Props) {
                         const next: StoryKey = [...key]
                         next[i] = j
                         choose(next)
+                        record('choice', undefined, {
+                          tag: (['animals', 'nature', 'feelings'] as Theme[])[i],
+                          level: j,
+                        })
                       }}
                     >
                       {i === 0 && <img src={picture([j, place, mood])} alt="" />}
@@ -423,10 +487,16 @@ function Story({ lang, name, speak, onComplete }: Props) {
                 </div>
               </fieldset>
             ))}
-            <button className="primary" onClick={() => turn(0)}>
-              <Sparkles />
-              {t('Create my story', 'আমার গল্প বানাও')}
-            </button>
+            <div className="act-actions">
+              <button className="primary" onClick={() => turn(0)}>
+                <Sparkles />
+                {t('Create my story', 'আমার গল্প বানাও')}
+              </button>
+              <button className="secondary" disabled={busy} onClick={() => void surprise()}>
+                <Sparkles />
+                {t('Surprise me', 'নতুন করে বানাও')}
+              </button>
+            </div>
           </div>
         </div>
         {warning}
@@ -500,6 +570,7 @@ function Story({ lang, name, speak, onComplete }: Props) {
       '“আমাদের সাথে নাচবে?” জিজ্ঞেস করল ' + name + '। নতুন বন্ধু তাল দিল। ' + hero + ' ঘুরে ঘুরে নাচল!',
     ),
   ]
+  scripts[2] += ' ' + t(...line)
   return (
     <div className="story-layout">
       <img className="scene" src={picture(key)} alt={bookTitle(key)} />

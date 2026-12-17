@@ -110,6 +110,19 @@
   font-weight: 800;
   overflow-wrap: anywhere;
 }
+.act-picked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #5b459a;
+  font-weight: 800;
+  font-size: 15px;
+}
+.story-tools .act-picked {
+  justify-content: flex-start;
+  margin-bottom: 14px;
+}
 .act-step h2 {
   margin: 15px 0 20px;
 }
