@@ -56,10 +56,14 @@ test('model can reorder IDs only and falls back on bad data or errors', async (t
   })
   const input = { text: 'wawa', candidates: [{ id: 'water' }, { id: 'cup' }] }
   const original = { ids: ['water', 'cup'], model: false }
+  const visible = (result) => ({ ids: result.ids, model: result.model })
   const mocked = t.mock.method(globalThis, 'fetch', async () => {
     throw Error()
   })
-  assert.deepEqual(await rank(input), original)
+  const fallback = await rank(input)
+  assert.deepEqual(visible(fallback), original)
+  assert.equal(fallback.telemetry.promptVersion, 'littlevoice-rank-v2')
+  assert.equal(fallback.telemetry.status, 'error')
   for (const ids of [
     ['water', 'new'],
     ['cup', 'cup'],
@@ -70,6 +74,9 @@ test('model can reorder IDs only and falls back on bad data or errors', async (t
     mocked.mock.mockImplementation(async () =>
       Response.json({ message: { content: JSON.stringify({ ids }) } }),
     )
-    assert.deepEqual(await rank(input), ids.join() === 'cup,water' ? { ids, model: true } : original)
+    const result = await rank(input)
+    assert.deepEqual(visible(result), ids.join() === 'cup,water' ? { ids, model: true } : original)
+    assert.equal(result.telemetry.promptVersion, 'littlevoice-rank-v2')
+    assert.ok(['ok', 'invalid'].includes(result.telemetry.status))
   }
 })

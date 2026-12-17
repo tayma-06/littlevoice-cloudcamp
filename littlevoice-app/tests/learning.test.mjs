@@ -66,6 +66,24 @@ test('word use, game answers and messages become skill observations', () => {
   assert.equal(profile.updatedAt, now - 2 * 86_400_000)
 })
 
+test('retries become recurring practice without storing free text', () => {
+  const words = [
+    { id: 'water', en: 'Water', bn: 'পানি' },
+    { id: 'milk', en: 'Milk', bn: 'দুধ' },
+  ]
+  const events = [
+    event('answer', { word: 'water', result: 'retry', level: 2 }, now - 86_400_000),
+    event('answer', { word: 'water', result: 'retry', level: 2 }, now - 86_400_000),
+    event('answer', { word: 'milk', result: 'retry', level: 2 }, now - 3_600_000),
+  ]
+  const profile = buildLearning({ events, words, now })
+  assert.deepEqual(profile.mistakes, [
+    { word: 'water', label: 'Water', tag: 'needs', count: 2, lastAt: now - 86_400_000 },
+    { word: 'milk', label: 'Milk', tag: 'needs', count: 1, lastAt: now - 3_600_000 },
+  ])
+  assert.equal(JSON.stringify(profile).includes('free text'), false)
+})
+
 test('caregiver choices override inferred interests and challenge level', () => {
   const events = [
     event('choice', { tag: 'games', level: 1 }),

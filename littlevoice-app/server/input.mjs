@@ -106,6 +106,12 @@ export function validate(path, body) {
       fields(body, ['level'])
       if (!levels.has(body.level)) invalid()
       return { level: body.level }
+    case '/generate': {
+      fields(body, ['task'])
+      const tasks = new Set(['story', 'game', 'routine'])
+      if (!tasks.has(body.task)) invalid()
+      return { task: body.task }
+    }
     case '/review':
       fields(body, ['attempt', 'en', 'bn'])
       return { attempt: text(body.attempt), en: text(body.en), bn: text(body.bn ?? '', 100, true) }

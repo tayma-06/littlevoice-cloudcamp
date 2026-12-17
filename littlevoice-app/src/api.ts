@@ -1,4 +1,12 @@
-import { buildLearning, emptyOverrides, normalizeOverrides, personalizeVersion, themeIds } from './learning.mjs'
+import {
+  activityTasks,
+  applyActivityGenerated,
+  buildLearning,
+  emptyOverrides,
+  normalizeOverrides,
+  personalizeVersion,
+  themeIds,
+} from './learning.mjs'
 
 export type Lang = 'en' | 'bn'
 export type Pair = [string, string]
@@ -40,6 +48,7 @@ export type Skill = {
   accuracy: number | null
   evidence: number
 }
+export type Mistake = { word: string; label: string; tag: Theme; count: number; lastAt: number }
 export type Recommendation = {
   activity: 'talk' | 'play' | 'story' | 'adventure'
   tag: Theme
@@ -55,6 +64,7 @@ export type Learning = {
   updatedAt: number
   interests: Interest[]
   skills: Skill[]
+  mistakes: Mistake[]
   difficulty: Difficulty
   recommendations: Recommendation[]
   plan: Pair[]
@@ -62,8 +72,32 @@ export type Learning = {
   overrides: Overrides
   model: boolean
 }
+export type Telemetry = {
+  promptVersion: string
+  latencyMs: number
+  estimatedPromptTokens: number
+  estimatedResponseTokens: number
+  model: boolean
+  status: 'ok' | 'error' | 'invalid' | 'disabled'
+}
 export type Personalization = Pick<Learning, 'plan' | 'recommendations' | 'story' | 'model'> & {
   promptVersion: string
+  telemetry?: Telemetry
+}
+export type GeneratedActivity = {
+  task: 'story' | 'game' | 'routine'
+  activity: 'talk' | 'play' | 'story' | 'adventure'
+  theme: Theme
+  skill: SkillId
+  level: Difficulty
+  step: number
+  word: string | null
+  recommendation: Recommendation
+  story: { friend: number; place: number; mood: number; line: Pair }
+  line: Pair
+  model: boolean
+  promptVersion: string
+  telemetry?: Telemetry
 }
 export type RecordEvent = (
   kind: Usage['kind'],
@@ -304,6 +338,34 @@ async function browserRequest<T>(path: string, data: object = {}): Promise<T> {
       story: learning.story,
       model: false,
       promptVersion: personalizeVersion,
+    } as T
+  }
+  if (path === '/generate') {
+    const task = (data as { task?: unknown }).task
+    if (typeof task !== 'string' || !activityTasks.includes(task)) throw new Error('Check the fields and try again.')
+    const current = snapshot(stored)
+    const learning = current.learning
+    const interest = learning.interests[0]?.tag || 'games'
+    const skill = learning.skills[0]?.id || 'words'
+    const word = current.words.find((item) => item.en.toLowerCase().includes(interest.slice(0, 3)))?.id ?? null
+    const generated = applyActivityGenerated(
+      task,
+      {
+        activity: { story: 'story', game: 'play', routine: 'adventure' }[task],
+        theme: interest,
+        skill,
+        level: learning.difficulty,
+        step: Math.max(0, Math.min(4, state.goal - 1)),
+        word,
+        story: {},
+      },
+      learning as never,
+      state.words,
+    )
+    return {
+      ...generated,
+      model: false,
+      promptVersion: personalizeVersion + '-browser',
     } as T
   }
   if (path === '/rank') {

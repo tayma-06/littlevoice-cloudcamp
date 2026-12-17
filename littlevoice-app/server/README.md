@@ -51,6 +51,7 @@ All successful routes except `/rank` return the updated state. Timestamps use mi
     "version": "littlevoice-learning-v1",
     "interests": [],
     "skills": [],
+    "mistakes": [],
     "difficulty": "gentle",
     "recommendations": [],
     "plan": [],
@@ -67,6 +68,7 @@ All successful routes except `/rank` return the updated state. Timestamps use mi
 | `GET /api/state` | Read state or initialize a household. |
 | `POST /api/event` | Send `kind` and optional `word`. Kinds are `talk`, `play`, `story`, `adventure`, `confirmed`, `rejected`, `choice` and `answer`. Each word ID must belong to the starter board or this household's approved words. A `talk` event accepts up to six IDs in an array. `choice` accepts `tag` and `level`; `answer` also accepts `result`. Each tile counts toward word frequency and the message earns one star; `choice` and `answer` update the learning profile without adding stars. |
 | `GET /api/learning/plan` | Return a derived three-step plan using the current profile. Personalization never mutates saved state. |
+| `POST /api/generate` | Send `task` as `story`, `game` or `routine`. Returns a grounded plan with `promptVersion`, `telemetry` and a rule-based fallback. It never mutates saved state. |
 | `POST /api/review` | Send `attempt`, `en` and optional `bn`. Queues the request with an ID and timestamp. |
 | `POST /api/unlock` | Send `pin` as a string of 4–8 digits. Sets the initial PIN or verifies it. |
 | `POST /api/lock` | Send `{}` to revoke caregiver access. |
@@ -97,13 +99,13 @@ The board uses [findMatches](../src/match.mjs) locally. When it has several poss
 }
 ```
 
-The response to this single-match example is `{"ids":["water"],"model":false}`. For multiple matches, [rank.mjs](rank.mjs) can ask the configured local model to order the known IDs. It falls back to the input order on a timeout, connection error or invalid response. The child still chooses whether to communicate a suggestion.
+The response to this single-match example also includes `telemetry` with `promptVersion`, `status`, estimated token counts and latency. For multiple matches, [rank.mjs](rank.mjs) can ask the configured local model to order the known IDs. It falls back to the input order on a timeout, connection error or invalid response. The child still chooses whether to communicate a suggestion.
 
 ### Adaptive learning
 
-[learning.mjs](../src/learning.mjs) is a pure rule engine shared by the server and the browser-only fallback. It reads the household's retained events and approved/custom words, then returns interests with frequency, recency and trend, skill observations with accuracy, an inferred difficulty, three recommendations, a three-step plan and story defaults. `updatedAt` is the newest event timestamp, or `0` when no events exist. Explicit caregiver overrides are applied last.
+[learning.mjs](../src/learning.mjs) is a pure rule engine shared by the server and the browser-only fallback. It reads the household's retained events and approved/custom words, then returns interests with frequency, recency and trend, skill observations with accuracy, recurring mistakes from repeated retries, an inferred difficulty, three recommendations, a three-step plan and story defaults. `updatedAt` is the newest event timestamp, or `0` when no events exist. Explicit caregiver overrides are applied last.
 
-[personalize.mjs](personalize.mjs) is the optional constrained generator used by `/api/learning/plan`. It sends the profile's derived options to the same loopback Ollama endpoint used by the ranker when `LITTLEVOICE_MODEL` is set. The model may only reorder a fixed list of activity/theme pairs, choose one focus skill and choose indexes from three small story lists. `applyGenerated` rejects duplicates, unknown IDs, malformed objects and out-of-range indexes; on any failure the route returns the rule-based plan with `model: false`. The prompt version is included in the response so generated content can be compared across runs.
+All optional model calls use [prompts.mjs](prompts.mjs), [model.mjs](model.mjs) and the loopback Ollama endpoint when `LITTLEVOICE_MODEL` is set. [personalize.mjs](personalize.mjs) serves `/api/learning/plan`; [generate.mjs](generate.mjs) serves task-specific story, game and routine plans through `/api/generate`. Each prompt version pins its system rules, few-shot examples where relevant, a closed ID set and a structured JSON format. Requests include the derived profile, recurring mistakes and the caregiver's daily goal. `applyGenerated` and `applyActivityGenerated` reject duplicates, unknown IDs, malformed objects and out-of-range indexes; on any failure the route returns a rule-based plan with `model: false`. Responses include `promptVersion` and `telemetry` so generated content can be compared across runs.
 
 ### Errors
 

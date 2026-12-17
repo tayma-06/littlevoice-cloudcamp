@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { RequestError, protectedPaths, validate } from './input.mjs'
 import { rank } from './rank.mjs'
 import { personalize } from './personalize.mjs'
+import { generateActivity } from './generate.mjs'
 import { Households } from './store.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -116,6 +117,7 @@ export function createApp({
   now = Date.now,
   ranker = rank,
   personalizer = personalize,
+  generator = generateActivity,
 } = {}) {
   if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 })
   const db = new Households(databasePath)
@@ -137,14 +139,24 @@ export function createApp({
       db.checkShortlist(session.id, data)
       return send(res, 200, await ranker(data))
     }
-    if (path === '/learning/plan') {
+    if (path === '/learning/plan' || path === '/generate') {
       const planned = db.transact(() => {
         const session = db.session(home, access, time, true)
         db.prune(time)
         return { session, state: db.snapshot(session, time) }
       })
       setCookies(res, planned.session)
-      return send(res, 200, await personalizer(planned.state.learning, planned.state.words))
+      return send(
+        res,
+        200,
+        path === '/learning/plan'
+          ? await personalizer(planned.state.learning, planned.state.words, { goal: planned.state.goal })
+          : await generator(data.task, {
+              learning: planned.state.learning,
+              words: [...planned.state.words],
+              goal: planned.state.goal,
+            }),
+      )
     }
 
     const result = db.transact(() => {

@@ -16,9 +16,9 @@ import {
   localRead,
   localSave,
   request,
+  type GeneratedActivity,
   type Lang,
   type Learning,
-  type Personalization,
   type RecordEvent,
   type Theme,
 } from './api'
@@ -90,6 +90,26 @@ const clues: Record<string, Pair> = {
   angry: ['My tower got knocked down again!', 'আবার আমার টাওয়ার ভেঙে গেল!'],
   scared: ['I heard a loud noise in the dark.', 'অন্ধকারে জোরে একটা শব্দ শুনলাম।'],
 }
+const gameForTheme: Record<Theme, number> = {
+  animals: 0,
+  nature: 2,
+  feelings: 1,
+  games: 0,
+  stories: 2,
+  routines: 2,
+  needs: 2,
+  social: 1,
+}
+const routineForTheme: Record<Theme, number> = {
+  animals: 2,
+  nature: 0,
+  feelings: 2,
+  games: 1,
+  stories: 0,
+  routines: 0,
+  needs: 1,
+  social: 2,
+}
 function shuffle<T>(source: T[]) {
   const a = [...source]
   for (let i = a.length - 1; i > 0; i--) {
@@ -100,9 +120,12 @@ function shuffle<T>(source: T[]) {
 }
 function interestScore(id: string, learning: Learning) {
   const tag = themeForWord(id)
-  return learning.interests.find((item) => item.tag === tag)?.score ?? 0
+  return (
+    learning.interests.find((item) => item.tag === tag)?.score ??
+    (learning.mistakes.some((item) => item.word === id) ? 20 : 0)
+  )
 }
-function makeRounds(game: number, words: Tile[], learning: Learning) {
+function makeRounds(game: number, words: Tile[], learning: Learning, focus?: string | null) {
   const pool = baseWords.filter((w) =>
     game === 1 ? Object.hasOwn(clues, w.id) : !['yes', 'no', 'thanks', 'love'].includes(w.id),
   )
@@ -115,9 +138,9 @@ function makeRounds(game: number, words: Tile[], learning: Learning) {
         !pool.some((p) => title(p, 'en').toLowerCase() === w.en.toLowerCase() || title(p, 'bn') === w.bn),
     ),
   )
-  const targets = shuffle(pool)
-    .sort((a, b) => interestScore(b.id, learning) - interestScore(a.id, learning))
-    .slice(0, 5)
+  const ranked = shuffle(pool).sort((a, b) => interestScore(b.id, learning) - interestScore(a.id, learning))
+  const focused = focus ? ranked.filter((item) => item.id === focus) : []
+  const targets = [...focused, ...ranked.filter((item) => item.id !== focused[0]?.id)].slice(0, 5)
   if (game === 2 && practice.length) targets.splice(1, Math.min(2, practice.length), ...practice.slice(0, 2))
   const options = learning.difficulty === 'gentle' ? 2 : learning.difficulty === 'stretch' ? 4 : 3
   return targets.map((target) => ({
@@ -131,16 +154,30 @@ function Play({ lang, name, words, speak, record, learning, onComplete }: Props)
   const [index, setIndex] = useState(0)
   const [choice, setChoice] = useState<Tile>()
   const [reveal, setReveal] = useState(false)
+  const [busy, setBusy] = useState(false)
   const t = translate(lang)
-  function start(i: number) {
+  function start(i: number, focus?: string | null) {
     record('choice', undefined, { tag: 'games', level: i })
     setGame(i)
     setIndex(0)
     setChoice(undefined)
     setReveal(false)
-    setRounds(makeRounds(i, words, learning))
+    setRounds(makeRounds(i, words, learning, focus))
   }
-  if (game < 0) return <Chooser mode="play" lang={lang} entries={games} start={start} />
+  async function assist() {
+    if (busy) return
+    setBusy(true)
+    try {
+      const generated = await request<GeneratedActivity>('/generate', { task: 'game' })
+      start(gameForTheme[generated.theme], generated.word)
+    } catch {
+      start(0)
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (game < 0)
+    return <Chooser mode="play" lang={lang} entries={games} start={start} assist={assist} busy={busy} />
   if (index === 5) return <Finish lang={lang} again={() => start(game)} menu={() => setGame(-1)} />
   const { target, options } = rounds[index]
   const question =
@@ -238,11 +275,15 @@ function Chooser({
   lang,
   entries,
   start,
+  assist,
+  busy,
 }: {
   mode: 'play' | 'adventure'
   lang: Lang
   entries: Entry[]
   start: (i: number) => void
+  assist?: () => void
+  busy?: boolean
 }) {
   const t = translate(lang)
   return (
@@ -277,6 +318,14 @@ function Chooser({
           </button>
         ))}
       </div>
+      {assist && (
+        <div className="act-actions">
+          <button className="secondary" disabled={busy} onClick={assist}>
+            <Sparkles />
+            {t('Make a smart pick', 'চলোকিত বেছে নাও')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -315,13 +364,27 @@ const steps: Entry[][] = [
 function Adventure({ lang, speak, record, onComplete }: Props) {
   const [routine, select] = useState(-1)
   const [index, setIndex] = useState(0)
+  const [busy, setBusy] = useState(false)
   const t = translate(lang)
   function start(i: number) {
     record('choice', undefined, { tag: 'routines', level: i })
     select(i)
     setIndex(0)
   }
-  if (routine < 0) return <Chooser mode="adventure" lang={lang} entries={routines} start={start} />
+  async function assist() {
+    if (busy) return
+    setBusy(true)
+    try {
+      const generated = await request<GeneratedActivity>('/generate', { task: 'routine' })
+      start(routineForTheme[generated.theme])
+    } catch {
+      start(0)
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (routine < 0)
+    return <Chooser mode="adventure" lang={lang} entries={routines} start={start} assist={assist} busy={busy} />
   const list = steps[routine]
   if (index === list.length)
     return <Finish lang={lang} again={() => start(routine)} menu={() => select(-1)} />
@@ -423,9 +486,9 @@ function Story({ lang, name, speak, record, learning, onComplete }: Props) {
     if (busy) return
     setBusy(true)
     try {
-      const plan = await request<Personalization>('/learning/plan')
-      choose([clamp(plan.story.friend), clamp(plan.story.place), clamp(plan.story.mood)])
-      setLine(plan.story.line)
+      const generated = await request<GeneratedActivity>('/generate', { task: 'story' })
+      choose([clamp(generated.story.friend), clamp(generated.story.place), clamp(generated.story.mood)])
+      setLine(generated.story.line)
     } catch {
       setLine(learning.story.line)
     } finally {

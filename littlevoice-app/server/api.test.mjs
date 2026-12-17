@@ -374,6 +374,25 @@ test('the plan route uses the structured profile without changing state', async 
   assert.deepEqual(await a('/state'), state)
 })
 
+test('the grounded activity route validates its task and reads the current profile', async (t) => {
+  const seen = []
+  const { client } = await fixture(t, {
+    generator: async (task, input) => {
+      seen.push({ task, goal: input.goal, words: input.words.length })
+      return { task, theme: 'animals', model: false, promptVersion: 'test' }
+    },
+  })
+  const a = client()
+  await a('/state')
+  await a('/event', { kind: 'choice', tag: 'animals', level: 2 })
+  await a('/generate', { task: 'cats' }, 400)
+  const generated = await a('/generate', { task: 'story' })
+  assert.deepEqual(seen, [{ task: 'story', goal: 3, words: 0 }])
+  assert.equal(generated.theme, 'animals')
+  const state = await a('/state')
+  assert.deepEqual(await a('/state'), state)
+})
+
 test('static files are confined to the requested directory and deep links get the app shell', async (t) => {
   const { origin } = await fixture(t, { distDir: fileURLToPath(new URL('../', import.meta.url)) })
   const page = await fetch(origin + '/story')

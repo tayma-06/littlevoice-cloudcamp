@@ -385,6 +385,21 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                     <li key={i}>{t(...item)}</li>
                   ))}
                 </ul>
+                <h3>{t('Practice goal', 'অনুশীলনের লক্ষ্য')}</h3>
+                <p>
+                  {state.goal.toLocaleString(lang)}{' '}
+                  {t('stars a day', 'টি তারা প্রতিদিন')}
+                </p>
+                <h3>{t('Recurring practice', 'বারবার অনুশীলন')}</h3>
+                {state.learning.mistakes.length === 0 && (
+                  <p>{t('No repeated answers to review yet.', 'এখনো বারবার ভুল উত্তর নেই।')}</p>
+                )}
+                {state.learning.mistakes.slice(0, 3).map((item) => (
+                  <div className="cg-row" key={item.word}>
+                    <span className="cg-copy">{item.label}</span>
+                    <strong>{item.count.toLocaleString(lang)}</strong>
+                  </div>
+                ))}
                 <h3>{t('Skills', 'দক্ষতা')}</h3>
                 {state.learning.skills.map((skill) => {
                   const levels = {

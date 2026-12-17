@@ -8,6 +8,7 @@ export const difficultyIds = ['gentle', 'steady', 'stretch']
 export const choiceIds = ['auto', 'favorite', 'hidden']
 
 export const storyOptions = { friend: 3, place: 3, mood: 3 }
+export const activityTasks = ['story', 'game', 'routine']
 
 const themes = {
   animals: {
@@ -149,6 +150,7 @@ export function contentOptions() {
     skills: [...skillIds],
     difficulty: [...difficultyIds],
     story: { ...storyOptions },
+    tasks: [...activityTasks],
   }
 }
 
@@ -191,6 +193,40 @@ export function applyGenerated(learning, generated) {
   }
 }
 
+export function applyActivityGenerated(task, generated, learning, words = []) {
+  const activities = { story: 'story', game: 'play', routine: 'adventure' }
+  if (!activityTasks.includes(task) || !generated || typeof generated !== 'object') return null
+  if (generated.activity !== activities[task]) return null
+  if (!themeIds.includes(generated.theme) || !skillIds.includes(generated.skill)) return null
+  if (!difficultyIds.includes(generated.level)) return null
+  if (!Number.isInteger(generated.step) || generated.step < 0 || generated.step > 4) return null
+  const allowed = words.map((item) => item.id)
+  const word = generated.word === null || generated.word === undefined ? null : generated.word
+  if (word !== null && !allowed.includes(word)) return null
+  const pick = (key, fallback) => {
+    const value = generated.story?.[key]
+    return Number.isInteger(value) && value >= 0 && value < storyOptions[key] ? value : fallback
+  }
+  return {
+    task,
+    activity: generated.activity,
+    theme: generated.theme,
+    skill: generated.skill,
+    level: generated.level,
+    step: generated.step,
+    word,
+    recommendation: { ...recommendation(generated.theme), activity: generated.activity },
+    story: {
+      friend: pick('friend', generated.theme === 'animals' ? 1 : learning.story.friend),
+      place: pick('place', generated.theme === 'nature' ? 1 : learning.story.place),
+      mood: pick('mood', generated.theme === 'feelings' ? 1 : learning.story.mood),
+      line: storyLine(generated.theme, generated.skill),
+    },
+    line: storyLine(generated.theme, generated.skill),
+    model: true,
+  }
+}
+
 /**
  * @param {{ events?: any[], words?: any[], overrides?: any, now?: number }} input
  */
@@ -202,6 +238,7 @@ export function buildLearning({ events = [], words = [], overrides, now = Date.n
   const older = Object.fromEntries(themeIds.map((tag) => [tag, 0]))
   const selected = Object.fromEntries(themeIds.map((tag) => [tag, [0, 0, 0]]))
   const usedWords = new Set()
+  const misses = new Map()
   let actionTotal = 0
   let actionCorrect = 0
   let routines = 0
@@ -233,6 +270,13 @@ export function buildLearning({ events = [], words = [], overrides, now = Date.n
       const tag = themeForWord(event.word, words) || 'games'
       observe(tag, event.result === 'correct' ? 1.9 : 0.9, at)
       for (const id of ids) usedWords.add(id)
+      if (event.result === 'retry' && ids.length) {
+        const id = ids[0]
+        const entry = misses.get(id) || { word: id, tag, count: 0, lastAt: 0 }
+        entry.count += 1
+        entry.lastAt = Math.max(entry.lastAt, at)
+        misses.set(id, entry)
+      }
       actionTotal += 1
       if (event.result === 'correct') actionCorrect += 1
       continue
@@ -267,6 +311,10 @@ export function buildLearning({ events = [], words = [], overrides, now = Date.n
     .filter(Boolean)
     .sort((a, b) => b.score - a.score || a.tag.localeCompare(b.tag))
 
+  const mistakes = Array.from(misses.values())
+    .sort((a, b) => b.count - a.count || b.lastAt - a.lastAt || a.word.localeCompare(b.word))
+    .slice(0, 8)
+    .map((item) => ({ ...item, label: words.find((word) => word.id === item.word)?.en ?? item.word }))
   const accuracy = actionTotal ? Math.round((100 * actionCorrect) / actionTotal) : null
   const actionEvidence = actionTotal + routines
   const skillsView = skillIds.map((id) => {
@@ -320,6 +368,7 @@ export function buildLearning({ events = [], words = [], overrides, now = Date.n
     updatedAt,
     interests,
     skills: skillsView,
+    mistakes,
     difficulty,
     recommendations,
     plan,
