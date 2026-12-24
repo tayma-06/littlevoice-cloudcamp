@@ -6,24 +6,21 @@ A bilingual communication board and practice app for local demonstrations with f
 
 ## Open the app
 
-Use Node.js 24.18 or newer. The compiled app is included in `dist`, so it can run immediately after cloning. On Windows you can double-click **Start LittleVoice.cmd**. You can also start it with the following command.
-
-```powershell
-npm.cmd start
-```
-
-Open [LittleVoice](http://127.0.0.1:4173). Keep the terminal open and use Ctrl+C to stop. To change the source or run tests, install dependencies and rebuild the app.
+Use Node.js 24.18 or newer. Windows users can double-click **Start LittleVoice.cmd** to install missing dependencies, build and start. For a clean installation from this directory run
 
 ```powershell
 npm.cmd ci
 npm.cmd run build
+npm.cmd start
 ```
+
+Open [LittleVoice](http://127.0.0.1:4173). Keep the terminal open. Rebuild after editing before using `npm start` or running browser tests. Build output is ignored.
 
 On macOS or Linux use `npm` in place of `npm.cmd`. For live editing run `npm run dev` and visit [the development server](http://127.0.0.1:5173) with the production server stopped. Both modes use the same local API port by default.
 
 ## Static hosting
 
-The repository's `netlify.toml` builds this app with Node 24 and publishes `dist`. When the Node API is unavailable, the browser stores the same household state in `localStorage`. Netlify visitors therefore get their own demo data and a demo-only caregiver PIN gate; there is no server-side storage, account recovery or cross-device sync. The local Node/SQLite server is used only when the app is opened from `127.0.0.1` or `localhost`.
+The root Netlify and GitHub Pages configurations publish the separate `PUBLIC_SITE/` demo. To preview this React client separately, build and serve `littlevoice-app/dist/` at the web root on a static host. When the Node API is unavailable, the browser stores the same household state in `localStorage`. Static visitors therefore get their own demo data and a demo-only caregiver PIN gate; there is no server-side storage, account recovery or cross-device sync. The local Node/SQLite server is used only when the app is opened from `127.0.0.1` or `localhost`.
 
 ## Try it
 

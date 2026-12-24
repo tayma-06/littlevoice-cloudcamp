@@ -39,7 +39,7 @@ def model_ready() -> bool:
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT), **kwargs)
+        super().__init__(*args, directory=str(ROOT / "PUBLIC_SITE"), **kwargs)
 
     def respond(self, status: int, payload: dict):
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")

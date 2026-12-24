@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "..");
-const APP = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
+const APP = fs.readFileSync(path.join(ROOT, "PUBLIC_SITE", "app.js"), "utf8");
 
 function makeApp({ hash = "#/home", hostname = "example.com" } = {}) {
   const store = new Map();
@@ -200,7 +200,7 @@ test("Play Together advances rounds and gives feedback", () => {
 });
 
 test("docs page contains required CloudCamp disclosure sections", () => {
-  const docs = fs.readFileSync(path.join(ROOT, "docs.html"), "utf8");
+  const docs = fs.readFileSync(path.join(ROOT, "PUBLIC_SITE", "docs.html"), "utf8");
   for (const needle of ["The problem", "four learning modules", "Architecture", "Retrieval and AI model",
     "Data flow", "Working vs proposed", "Responsible AI and child safety", "Demo instructions",
     "Verified tests and limitations", "tayma-06/littlevoice-cloudcamp"]) {
@@ -211,7 +211,7 @@ test("docs page contains required CloudCamp disclosure sections", () => {
 });
 
 test("responsive styles include dark tokens, mobile navigation, reduced motion, and large tap targets", () => {
-  const css = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "PUBLIC_SITE", "styles.css"), "utf8");
   assert.match(css, /--midnight:\s*#060607/);
   assert.match(css, /@media \(min-width: 900px\)/);
   assert.match(css, /bottom-nav/);
@@ -244,4 +244,9 @@ test("static deployment config publishes PUBLIC_SITE with relative assets", () =
     }
   }
   assert.match(fs.readFileSync(path.join(publicDir, "_redirects"), "utf8"), /\/docs\s+\/docs\.html\s+200/);
+});
+
+test("root entry routes to the only maintained static bundle", () => {
+  assert.match(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), /PUBLIC_SITE\/index\.html/);
+  for (const file of ["app.js", "styles.css", "docs.html"]) assert.equal(fs.existsSync(path.join(ROOT, file)), false);
 });

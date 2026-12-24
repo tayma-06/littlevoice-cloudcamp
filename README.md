@@ -2,7 +2,11 @@
 
 ## New interactive app
 
-The React, TypeScript and local SQLite version is in [littlevoice-app](littlevoice-app/README.md). It includes illustrated English and Bangla communication boards, learning activities, caregiver review, tests, a compiled build and a [downloadable ZIP](littlevoice-app/LittleVoice.zip). The original static demo below remains available.
+Develop the [React, TypeScript and SQLite app](littlevoice-app/README.md) in `littlevoice-app/`. Run `npm ci`, `npm run build`, then `npm start` there with Node 24.18+. The checked-in ZIP is a historical snapshot. Build from source for current changes.
+
+## Static competition demo
+
+GitHub Pages and Netlify publish `PUBLIC_SITE/`. Edit the static demo there. The root index is a compatibility link. The Python adapter serves only this folder.
 
 A **zero-install, functioning browser prototype** for the LittleVoice personalized AAC and communication-learning project. Fictional sample data is included. The app clearly distinguishes browser-based matching from optional local LLM usage.
 
@@ -13,7 +17,7 @@ The redesigned interface is a dark, professional learning environment with overs
 - Double-click `index.html` in Chrome or Edge. Or for more consistent browser behavior, from inside this folder run:
 
 ```bash
-python -m http.server 8080
+python -m http.server 8080 --directory PUBLIC_SITE
 ```
 
 - Open http://localhost:8080
@@ -39,7 +43,7 @@ python -m http.server 8080
 - **Icons:** dependency-free functional line icons in `app.js`; no decorative characters or external image service.
 - **Persistence:** browser `localStorage` key `littlevoice_v2`, with migration from `littlevoice_demo_v1`.
 - **Translation coverage:** primary navigation, onboarding, AAC labels, caregiver controls and sample vocabulary are English/Bangla. Some generated category tags remain English and are disclosed in `/docs`.
-- **QA screenshots:** generated in `screenshots/` for desktop and mobile Home, Understand Me, Story and Caregiver Space.
+- **QA screenshots:** kept in `PUBLIC_SITE/assets/` and `screenshots/` for desktop and mobile Home, Understand Me, Story and Caregiver Space.
 
 ## Tests
 
@@ -96,8 +100,8 @@ The project works as-is and is easy to modify in VS Code or OpenCode. Open the f
 
 ## Architecture / disclosures
 
-- `index.html`, `styles.css`, `app.js`: working dependency-free demo.
-- `docs.html`: technical disclosure `/docs` page.
+- `PUBLIC_SITE/index.html`, `PUBLIC_SITE/styles.css`, `PUBLIC_SITE/app.js`: working dependency-free demo.
+- `PUBLIC_SITE/docs.html`: technical disclosure `/docs` page.
 - `server.py`: **optional** localhost-only Ollama adapter (Python standard library).
 - `netlify.toml`: basic static-host settings.
 - `VIDEO_SCRIPT_180_SECONDS.md`: demo storyboard and talking points.
