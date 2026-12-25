@@ -550,6 +550,18 @@ main.shell {
   display: grid;
   place-items: center;
 }
+.word-sprite {
+  height: 60px;
+  width: 60px;
+  border-radius: 16px;
+  background-repeat: no-repeat;
+  flex-shrink: 0;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px #0a3a6322;
+}
+.calm .word-sprite {
+  filter: saturate(0.5);
+}
 .word-symbol:is([data-icon='heart'], [data-icon='love'], [data-icon='stop'], [data-icon='angry']) {
   color: #d84460;
   background: #fff0ef;
@@ -738,7 +750,8 @@ dialog::backdrop {
     height: 112px;
   }
   .word-picture,
-  .word-symbol {
+  .word-symbol,
+  .word-sprite {
     height: 51px;
     width: 51px;
   }
@@ -974,7 +987,8 @@ dialog::backdrop {
     gap: 4px;
   }
   .word-picture,
-  .word-symbol {
+  .word-symbol,
+  .word-sprite {
     width: 45px;
     height: 45px;
   }
@@ -1036,6 +1050,169 @@ dialog::backdrop {
   }
   .today {
     font-size: 11px;
+  }
+}
+:root {
+  --navy: #102e54;
+  --sun: #ffd553;
+  --sky: #39b2ed;
+  --cream: #fff8e5;
+}
+body {
+  color: var(--navy);
+  background: radial-gradient(circle at 88% 8%, #fff4b0 0 7vw, transparent 16vw),
+    linear-gradient(#9be2ff, #e7faff 46%, #fff8dc) fixed;
+}
+.app-header .brand .logoart {
+  width: 108px;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 3px 2px #29375530);
+}
+.welcome.meadow {
+  isolation: isolate;
+  min-height: clamp(310px, 33vw, 430px);
+  padding: clamp(22px, 3vw, 44px);
+  border: 4px solid #ffffffb8;
+  border-radius: 34px;
+  background: var(--sky);
+  box-shadow: 0 12px 32px #096aa74d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.welcome.meadow::before,
+.welcome.meadow::after {
+  background-image: none;
+}
+.meadow-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/meadow.png') 62% 50% / cover no-repeat;
+}
+.welcome.meadow .welcome-copy {
+  max-width: 52%;
+}
+.welcome.meadow .hello {
+  display: inline-block;
+  background: var(--cream);
+  color: #164c7c;
+  border-radius: 100px;
+  padding: 5px 16px;
+  font-size: 15px;
+  font-weight: 900;
+  margin-bottom: 12px;
+  box-shadow: 0 3px 0 #096aa71c;
+}
+.welcome.meadow h1 {
+  color: #fff;
+  font-size: clamp(31px, 3.5vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 8px #0a3a63aa;
+  margin: 0;
+}
+.welcome.meadow p {
+  color: #fff;
+  font-size: clamp(16px, 1.4vw, 20px);
+  text-shadow: 0 1px 5px #0a3a63aa;
+  margin: 12px 0 22px;
+}
+.meadow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.welcome.meadow .lets-talk {
+  background: linear-gradient(#ffe982, #ffbe21);
+  color: #65310d;
+  box-shadow:
+    inset 0 3px 0 #fffcbd,
+    0 5px 0 #e78c13,
+    0 10px 18px #933d132e;
+}
+.meadow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 12px 22px;
+  border-radius: 18px;
+  background: #ffffffeb;
+  color: #164c7c;
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 5px 0 #096aa733;
+}
+.meadow-card {
+  width: min(30%, 300px);
+  background: #ffffffed;
+  border: 4px solid #fff;
+  border-radius: 28px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 22px #0a3a6333;
+}
+.meadow-card .logoart {
+  width: 100%;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 4px 3px #29375529);
+}
+.meadow-friends {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #fff;
+  box-shadow: 0 4px 12px #096aa733;
+}
+.meadow-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.meadow-quick a {
+  background: #eaf8ff;
+  border-radius: 14px;
+  padding: 9px 10px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #164c7c;
+}
+.calm .meadow-scene {
+  filter: saturate(0.45) brightness(1.08);
+}
+.calm .meadow-friends {
+  display: none;
+}
+@media (max-width: 860px) {
+  .welcome.meadow {
+    display: block;
+    padding: 24px 18px;
+  }
+  .welcome.meadow .welcome-copy {
+    max-width: 100%;
+  }
+  .meadow-card {
+    width: 100%;
+    margin-top: 20px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .meadow-card .logoart {
+    width: 150px;
+  }
+  .meadow-quick {
+    width: auto;
+    flex: 1 1 260px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

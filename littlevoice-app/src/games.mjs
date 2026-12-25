@@ -1,0 +1,37 @@
+export const interestTopics = [
+  ['music', '🎵 Music', '🎵 গান'],
+  ['food', '🍓 Food', '🍓 খাবার'],
+  ['together', '🤝 Together', '🤝 একসাথে'],
+  ['animals', '🐘 Animals', '🐘 প্রাণী'],
+  ['outdoors', '🌿 Outdoors', '🌿 বাইরে'],
+  ['travel', '🚀 Travel', '🚀 ভ্রমণ'],
+]
+export const activityGroups = [
+  ['listening', 'Listen & match', 'শুনে মেলাও'],
+  ['creative', 'Make & create', 'বানাও ও খেলো'],
+  ['partner', 'Take turns', 'পালা করে খেলো'],
+  ['spatial', 'Plan & steer', 'পথ বানাও'],
+  ['pretend', 'Pretend play', 'অভিনয় খেলা'],
+]
+export const activities = [
+  { id: 'melody_maker', group: 'creative', tag: [0], type: 'music', name: ['Melody Maker', 'সুরের খেলা'], hint: ['Make and replay a tune', 'সুর বানাও ও শোনো'], sprite: ['games', 0, 0] },
+  { id: 'juice_shop', group: 'listening', tag: [1], type: 'juice', name: ['Juice Shop', 'জুসের দোকান'], hint: ['Take a fruit order', 'ফলের অর্ডার নাও'], sprite: ['games', 1, 0] },
+  { id: 'youre_the_boss', group: 'partner', tag: [2], type: 'boss', name: ['You’re the Boss', 'তুমিই নেতা'], hint: ['Give a partner instructions', 'সঙ্গীকে নির্দেশ দাও'], sprite: ['games', 2, 0] },
+  { id: 'whos_hiding', group: 'listening', tag: [3], type: 'clue', name: ['Who’s Hiding?', 'কে লুকিয়েছে?'], hint: ['Solve animal clues', 'সূত্র ধরে প্রাণী খোঁজো'], sprite: ['games', 0, 1] },
+  { id: 'kite_festival', group: 'spatial', tag: [4], type: 'kite', name: ['Kite Festival', 'ঘুড়ি উৎসব'], hint: ['Steer a kite', 'ঘুড়ি ওড়াও'], sprite: ['games', 1, 1] },
+  { id: 'star_pilot', group: 'spatial', tag: [5], type: 'rocket', name: ['Star Pilot', 'তারার পাইলট'], hint: ['Plan a route', 'পথ বানাও'], sprite: ['games', 2, 1] },
+  { id: 'listen_find', group: 'listening', tag: [1], type: 'listen', name: ['Listen & Find', 'শুনে খুঁজি'], hint: ['Five listening rounds', 'পাঁচবার শুনে খোঁজো'], sprite: ['kids', 0, 1] },
+  { id: 'picture_pairs', group: 'listening', tag: [2], type: 'match', name: ['Picture Pairs', 'ছবির জোড়া'], hint: ['Find four matches', 'চার জোড়া মেলাও'], sprite: ['kids', 1, 1] },
+  { id: 'little_market', group: 'pretend', tag: [1], type: 'pretend', name: ['Little Market', 'ছোট্ট বাজার'], hint: ['Shop for fruit with Bear.', 'ভালুকের সাথে ফল কিনি।'], sprite: ['pages', 0, 0], choices: [['Banana', 'কলা'], ['Mango', 'আম'], ['Apple', 'আপেল']], ending: ['Packed!', 'ঝুড়ি ভরে গেছে!'] },
+  { id: 'magic_garden', group: 'pretend', tag: [4], type: 'pretend', name: ['Magic Garden', 'জাদুর বাগান'], hint: ['Grow flowers with your words.', 'কথায় কথায় ফুটুক ফুল।'], sprite: ['pages', 1, 0], choices: [['Plant', 'বীজ রোপণ'], ['Water', 'পানি দাও'], ['Sunshine', 'রোদ'], ], ending: ['In bloom!', 'ফুল ফুটেছে!'] },
+  { id: 'silly_robot', group: 'pretend', tag: [2], type: 'pretend', name: ['Silly Robot', 'মজার রোবট'], hint: ['Help a robot fix a mix-up.', 'রোবটের ভুল ঠিক করি।'], sprite: ['pages', 2, 0], choices: [['Red ball', 'লাল বল'], ['Blue ball', 'নীল বল'], ['Yellow ball', 'হলুদ বল']], ending: ['We fixed it!', 'ঠিক করে দিলাম!'] },
+  { id: 'little_chef', group: 'pretend', tag: [1], type: 'pretend', name: ['Little Chef', 'ছোট্ট রাঁধুনি'], hint: ['Make a snack together.', 'একসাথে নাশতা বানাই।'], sprite: ['pages', 0, 1], choices: [['Banana', 'কলা'], ['Milk', 'দুধ'], ['Mango', 'আম']], ending: ['Smoothie time!', 'স্মুদি তৈরি!'] },
+  { id: 'river_rescue', group: 'pretend', tag: [3, 4], type: 'pretend', name: ['River Rescue', 'নদীতে অভিযান'], hint: ['Guide a bunny across the river.', 'খরগোশকে নদী পার করি।'], sprite: ['pages', 1, 1], choices: [['Boat', 'নৌকা'], ['Bridge', 'সেতু'], ['Ask a duck', 'হাঁসকে জিজ্ঞেস']], ending: ['Safe on shore!', 'নিরাপদে পাড়ে!'] },
+  { id: 'all_aboard', group: 'pretend', tag: [5], type: 'pretend', name: ['All Aboard!', 'রেল ভ্রমণ'], hint: ['Take the train on a trip.', 'ট্রেনে ঘুরে আসি।'], sprite: ['pages', 2, 1], choices: [['River', 'নদী'], ['Home', 'বাসা'], ['School', 'স্কুল']], ending: ['We arrived!', 'এসে গেছি!'] },
+  { id: 'sound_hunt', group: 'listening', tag: [0, 4], type: 'listen', name: ['Sound Hunt', 'শব্দ খোঁজার খেলা'], hint: ['Find the sound in the meadow.', 'মাঠের শব্দ খুঁজে বের করো।'], sprite: ['kids', 2, 1] },
+  { id: 'color_garden', group: 'creative', tag: [4], type: 'pretend', name: ['Color Garden', 'রঙিন বাগান'], hint: ['Pick a color and plant a flower.', 'রঙ বেছে ফুল লাগাও।'], sprite: ['pages', 0, 2], choices: [['Red', 'লাল'], ['Blue', 'নীল'], ['Yellow', 'হলুদ']], ending: ['So bright!', 'কী সুন্দর!'] },
+  { id: 'animal_parade', group: 'creative', tag: [3], type: 'boss', name: ['Animal Parade', 'প্রাণীর মিছিল'], hint: ['Give each animal a turn.', 'প্রতিটি প্রাণীর পালা দাও।'], sprite: ['pages', 1, 2] },
+  { id: 'train_station', group: 'partner', tag: [5], type: 'boss', name: ['Train Station', 'ট্রেন স্টেশন'], hint: ['Take turns buying tickets.', 'পালা করে টিকিট কিনো।'], sprite: ['pages', 2, 2] },
+  { id: 'boat_builder', group: 'spatial', tag: [4, 5], type: 'kite', name: ['Boat Builder', 'নৌকা বানাই'], hint: ['Choose parts and sail away.', 'অংশ বেছে নৌকা ভাসাও।'], sprite: ['kids', 0, 2] },
+  { id: 'rainbow_paint', group: 'creative', tag: [0], type: 'music', name: ['Rainbow Paint', 'রামধনু রঙ'], hint: ['Paint a rainbow, note by note.', 'সুরে সুরে রামধনু আঁকো।'], sprite: ['kids', 1, 2] },
+]

@@ -228,9 +228,14 @@ test("local AI adapter restricts model output to approved candidate IDs", () => 
   assert.match(src, /"mode": "model_backed"/);
 });
 
-test("static deployment config publishes PUBLIC_SITE with relative assets", () => {
+test("deployment configs publish the React app on Netlify and the static demo on Pages", () => {
   const toml = fs.readFileSync(path.join(ROOT, "netlify.toml"), "utf8");
-  assert.match(toml, /publish\s*=\s*"PUBLIC_SITE"/);
+  assert.match(toml, /base\s*=\s*"littlevoice-app"/);
+  assert.match(toml, /publish\s*=\s*"dist"/);
+  assert.match(toml, /command\s*=\s*"npm ci && npm run build"/);
+  assert.match(toml, /NODE_VERSION\s*=\s*"24"/);
+  const workflow = fs.readFileSync(path.join(ROOT, ".github/workflows/deploy-pages.yml"), "utf8");
+  assert.match(workflow, /PUBLIC_SITE/);
   const publicDir = path.join(ROOT, "PUBLIC_SITE");
   for (const file of ["index.html", "app.js", "styles.css", "docs.html", "assets/favicon.svg", "_redirects"]) {
     assert.ok(fs.existsSync(path.join(publicDir, file)), file + " present in PUBLIC_SITE");

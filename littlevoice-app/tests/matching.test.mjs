@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { baseWords } from '../src/vocabulary.mjs'
 import { findMatches } from '../src/match.mjs'
+import { interpretation } from '../src/interpret.mjs'
 import { rank } from '../server/rank.mjs'
 
 const match = (text) => findMatches(text, baseWords).map((w) => w.id)
@@ -45,6 +46,17 @@ test('multiple approved examples stay separate and exact evidence wins', () => {
     findMatches('waterr', [...words, { ...entry, alias: 'waterr' }]).map((w) => w.id),
     ['cup'],
   )
+})
+
+test('short ambiguous sounds offer known candidates and require confirmation', () => {
+  const options = interpretation('ba', baseWords).candidates.map((c) => c.id)
+  assert.ok(options.includes('ball'))
+  assert.ok(options.includes('banana'))
+  assert.equal(interpretation('ba', baseWords).requires_confirmation, true)
+  assert.equal(interpretation('ba', baseWords).requires_clarification, false)
+  assert.equal(interpretation('ba', baseWords, 'en', 'playground').candidates[0].id, 'ball')
+  assert.equal(interpretation('ba', baseWords, 'en', 'kitchen').candidates[0].id, 'banana')
+  assert.deepEqual(match('yo'), [])
 })
 
 test('model can reorder IDs only and falls back on bad data or errors', async (t) => {

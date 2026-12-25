@@ -1,3 +1,5 @@
+import { allConcepts, wordGroups as groups } from './concepts-all.mjs'
+
 // Used by the picture board and the server's approval checks.
 /** @type {[string, 'needs'|'feelings'|'social', string, string, string, string, string[]][]} */
 const essentials = [
@@ -79,7 +81,7 @@ const essentials = [
   ['scared', 'feelings', 'Scared', 'ভয়', 'I feel scared', 'আমার ভয় লাগছে', ['afraid', 'ভয় লাগছে']],
 ]
 
-export const baseWords = essentials.map(([id, category, enTitle, bnTitle, en, bn, hints]) => ({
+const legacyWords = essentials.map(([id, category, enTitle, bnTitle, en, bn, hints]) => ({
   id,
   category,
   icon: id,
@@ -89,3 +91,31 @@ export const baseWords = essentials.map(([id, category, enTitle, bnTitle, en, bn
   hints,
   alias: hints[0],
 }))
+
+const ids = new Set(legacyWords.map(word => word.id))
+const lookup = new Map(allConcepts.map(word => [word.id, word]))
+export const baseWords = [
+  ...legacyWords.map(word => ({
+    ...word,
+    category: lookup.get(word.id)?.category || (word.category === 'social' ? 'needs' : word.category),
+    position: lookup.get(word.id)?.position,
+    slot: lookup.get(word.id)?.slot,
+    sprite: lookup.get(word.id)?.sprite,
+  })),
+  ...allConcepts.filter(word => !ids.has(word.id)).map(word => ({
+    id: word.id,
+    category: word.category,
+    icon: word.id,
+    title: [word.en, word.bn],
+    en: word.id === 'mango' ? 'I want mango' : word.id === 'banana' ? 'I want banana' : word.en,
+    bn: word.id === 'mango' ? 'আমি আম চাই' : word.id === 'banana' ? 'আমি কলা চাই' : word.bn,
+    phraseEn: word.phraseEn,
+    phraseBn: word.phraseBn,
+    position: word.position,
+    slot: word.slot,
+    sprite: word.sprite,
+    alias: '',
+    hints: [],
+  })),
+]
+export const wordGroups = groups

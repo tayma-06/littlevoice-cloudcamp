@@ -32,9 +32,9 @@ The root Netlify and GitHub Pages configurations publish the separate `PUBLIC_SI
 
 ## How speech works
 
-**Speaking.** The browser reads a message when requested. Voice availability depends on the device and installed languages. When a suitable voice is unavailable, use the displayed text. Word buttons and typed input work without microphone access.
+**Speaking.** The browser reads a message when requested. Voice availability depends on the device and installed languages. When a suitable voice is unavailable, use the displayed text. Word buttons and typed input work without microphone access. Caregivers can optionally configure Google Cloud TTS for `bn-IN` or `en-US` in the local Node server; **Caregiver → Settings** shows configured status without claiming a live test.
 
-**Listening.** A caregiver can optionally enable short, user-initiated browser dictation. Some browsers send audio to their speech service. Only enable this feature for fictional tests if comfortable with that processing. LittleVoice has no recording endpoint and stores no audio. A transcript remains editable before matching.
+**Listening.** A caregiver can optionally enable short, user-initiated browser dictation or cloud recording. Some browsers send dictation audio to their speech service. Recordings stay on this device until someone taps **Send to Gemini**; the local Node server accepts only validated 16 kHz mono WAV when cloud speech consent and microphone permission are enabled, and stores no audio. Provider retention and charges depend on your account. A transcript remains editable before matching.
 
 **Suggestions.** The app matches complete normalized input against the starter vocabulary and this household’s approved phrases and pronunciation examples. It tolerates one letter difference in longer English words. It skips speculative token matches. A suggestion needs explicit confirmation. Declined suggestions and unreviewed attempts cannot update the vocabulary.
 
@@ -44,7 +44,7 @@ The root Netlify and GitHub Pages configurations publish the separate `PUBLIC_SI
 
 The optional model from `LITTLEVOICE_MODEL` can also propose story, game, routine and three-step learning plans. Each task has its own versioned prompt in [prompts.mjs](server/prompts.mjs). Requests include the derived profile, recurring mistakes, the caregiver's daily goal, verified examples and a closed set of approved IDs. Structured output is verified by `applyGenerated` or `applyActivityGenerated`; a timeout, connection error or rejected answer falls back to the rule-based profile. Responses include `promptVersion` and `telemetry`. This is a local demonstration of constrained personalization, not an assessment of language development or therapy need.
 
-The local version uses React, TypeScript, Vite, Node HTTP and SQLite because it runs as a static-first app with a small local server and no deployment Python runtime. Audio is handled by the browser; ranking and content planning are local, structured and bounded. It deliberately does not include Whisper/faster-whisper, FFmpeg preprocessing, PostgreSQL/pgvector, sentence-transformer retrieval, a FastAPI service, PyTorch/Transformers, RAG, remote accounts or cross-device synchronization. Those would require a separate service and evaluation before any real-child use. None of the speech, ranking or adaptive-learning behavior has been validated on children's speech.
+The local version uses React, TypeScript, Vite, Node HTTP and SQLite because it runs as a static-first app with a small local server and no deployment Python runtime. Audio capture and WAV normalization happen on the device; optional cloud transcription and synthesis are configured from `.env.example` in the local Node server, and ranking and content planning remain local, structured and bounded. It deliberately does not include Whisper/faster-whisper, FFmpeg preprocessing, PostgreSQL/pgvector, sentence-transformer retrieval, a wired FastAPI service, PyTorch/Transformers, RAG, remote accounts or cross-device synchronization. Those would require a separate service and evaluation before any real-child use. None of the speech, ranking or adaptive-learning behavior has been validated on children's speech.
 
 ## Data and testing
 
@@ -59,6 +59,8 @@ npm.cmd run test:e2e
 ```
 
 The first command runs Node tests against temporary databases, synthetic examples and mocked model responses. Browser tests use installed Chrome with a fresh profile and an in-memory server on port 4179. Set `BROWSER_CHANNEL=msedge` for Edge. The tests do not require real speech samples. Generate preview images with `node scripts/preview.mjs home-1440 home-390 home-390-bn words-1280`. See the [illustrations and prompts](docs/artwork.md).
+
+The meadow redesign includes 250 reviewed bilingual concepts with sprite crops, a 20-game typed Play Lab, a six-story bookshelf with two interactive films, six Before/During/After routines, calm view and MP4 byte-range streaming. See [asset provenance](ASSET_PROVENANCE.md), [QA matrix](QA_MATRIX.md), [90-second demo route](DEMO_90S.md) and [remaining tasks](../OPENCODE_NEXT_TASKS.md).
 
 ## Suggested next improvements
 

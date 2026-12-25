@@ -53,6 +53,7 @@ const sample = { en: 'I want water', bn: 'আমি পানি চাই', att
 const word = { en: 'Play outside', bn: 'বাইরে খেলব', alias: 'pay out', icon: 'sun' }
 const blank = {
   name: 'Rumi',
+  consent: { speech: false, text: false },
   goal: 3,
   mic: false,
   pinSet: false,
@@ -408,4 +409,9 @@ test('static files are confined to the requested directory and deep links get th
   ]) {
     assert.equal((await fetch(origin + route)).status, 404)
   }
+  const film = await fetch(origin + '/public/films/river-film.mp4', { headers: { Range: 'bytes=0-15' } })
+  assert.equal(film.status, 206)
+  assert.match(film.headers.get('content-type'), /^video\/mp4/)
+  assert.equal(film.headers.get('content-range'), 'bytes 0-15/9293171')
+  assert.equal((await film.arrayBuffer()).byteLength, 16)
 })

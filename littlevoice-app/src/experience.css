@@ -1,0 +1,210 @@
+.experience .chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.experience .chip-row button {
+  border: 2px solid #cfe3f4;
+  background: #fff;
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.experience .chip-row button[aria-pressed='true'] {
+  background: var(--sun);
+  border-color: #e5a800;
+}
+.registry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.registry-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fff;
+  border: 3px solid #e4eef7;
+  border-radius: 22px;
+  padding: 14px;
+  color: var(--navy);
+  text-decoration: none;
+  box-shadow: 0 4px 12px #102e5410;
+}
+.registry-card > a,
+.registry-card:not(a) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.registry-card h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.registry-card p {
+  font-size: 0.9rem;
+  color: #456582;
+  margin: 0;
+}
+.registry-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 14px;
+  background-repeat: no-repeat;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px #0a3a6322;
+}
+.calm .registry-art {
+  filter: saturate(0.5);
+}
+.card-prefs {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.card-prefs button {
+  flex: 1;
+  border: 2px solid #cfe3f4;
+  border-radius: 12px;
+  padding: 6px;
+  background: #f8fbff;
+  color: var(--navy);
+  font-weight: 700;
+  cursor: pointer;
+}
+.card-prefs button[aria-pressed='true'] {
+  background: #fff0d1;
+  border-color: #e5a800;
+}
+.play-runner,
+.book-reader,
+.routine-run,
+.theatre {
+  margin-top: 14px;
+}
+.play-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+.play-options button,
+.melody-keys button,
+.steer-pad button,
+.act-actions button {
+  border: 2px solid #bcd9f2;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--navy);
+  padding: 10px 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play-options button:hover,
+.melody-keys button:hover {
+  border-color: var(--sky);
+}
+.act-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.act-feedback {
+  font-weight: 700;
+  color: #13745e;
+}
+.book-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+.book-page p {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.book-cover {
+  width: 100%;
+  max-width: 340px;
+}
+.screen {
+  position: relative;
+  background: #0d233d;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.screen video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0d233d;
+}
+.dialogue {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #102e54d9;
+  color: #fff;
+  font-weight: 700;
+}
+.decision {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  padding: 20px;
+  background: #102e54cc;
+  color: #fff;
+  text-align: center;
+}
+.decision .act-actions button {
+  background: #fff;
+}
+.decision .act-actions button.primary {
+  background: var(--sun);
+  border-color: #e5a800;
+  color: var(--navy);
+}
+.filmControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.filmControls progress {
+  flex: 1 1 140px;
+  accent-color: var(--sun);
+}
+.routine-note {
+  font-weight: 700;
+  color: #3b5a78;
+}
+.act-actions button.on {
+  background: #ddf5ec;
+  border-color: #138566;
+}
+@media (max-width: 480px) {
+  .registry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .registry-card {
+    padding: 10px;
+  }
+  .registry-card h2 {
+    font-size: 1rem;
+  }
+}

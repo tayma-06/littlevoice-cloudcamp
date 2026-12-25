@@ -1,6 +1,10 @@
 [build]
-  publish = "PUBLIC_SITE"
-  command = ""
+  base = "littlevoice-app"
+  publish = "dist"
+  command = "npm ci && npm run build"
+
+[build.environment]
+  NODE_VERSION = "24"
 
 [[headers]]
   for = "/*"

@@ -18,7 +18,10 @@ import {
 import { request, type Lang, type Post, type Usage } from './api'
 import { title, Picture, type Tile } from './words'
 import { findMatches } from './match.mjs'
-import { Recognition, speechLocale, type SpeechEngine } from './speech'
+import { stopSpeech } from './speech'
+import { AudioInput } from './AudioInput'
+import { wordGroups } from './vocabulary.mjs'
+import { interpretation } from './interpret.mjs'
 import './talk.css'
 
 type Props = {
@@ -30,12 +33,14 @@ type Props = {
 }
 
 export function Board({ lang, words, speak, record, change, initial }: Props & { initial?: Tile }) {
-  const [line, setLine] = useState<Tile[]>(initial ? [initial] : [])
+  const [line, setLine] = useState<Tile[]>([])
   const [group, setGroup] = useState<'all' | Tile['category']>('all')
   const [sent, setSent] = useState(false)
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
+  useEffect(() => { if (initial) { setSent(false); setLine(previous => previous.length < 6 ? [...previous, initial] : previous) } }, [initial])
   const message = line.map((w) => w[lang] || w.en).join(t('. ', '। '))
   function edit(next: Tile[]) {
+    stopSpeech()
     setSent(false)
     setLine(next)
   }
@@ -71,6 +76,7 @@ export function Board({ lang, words, speak, record, change, initial }: Props & {
           )}
         </div>
         <div className="line-actions">
+          <button className="secondary" onClick={stopSpeech}>{t('Stop playback', 'শোনা থামাও')}</button>
           <button
             className="secondary"
             disabled={!line.length}
@@ -91,13 +97,7 @@ export function Board({ lang, words, speak, record, change, initial }: Props & {
       <div className="board-filter">
         <div className="choices" role="group" aria-label={t('Word groups', 'শব্দের ধরন')}>
           {(
-            [
-              ['all', 'All', 'সব'],
-              ['needs', 'Needs', 'প্রয়োজন'],
-              ['feelings', 'Feelings', 'অনুভূতি'],
-              ['social', 'Chat', 'কথা'],
-              ['mine', 'My own', 'আমার'],
-            ] as const
+            [['all', 'All', 'সব'], ...wordGroups, ['mine', 'My own', 'আমার']]
           )
             .filter(([key]) => key !== 'mine' || words.some((w) => w.category === 'mine'))
             .map(([key, en, bn]) => (
@@ -124,8 +124,8 @@ export function Board({ lang, words, speak, record, change, initial }: Props & {
             <button
               key={w.id}
               className="word"
-              disabled={line.length >= 6 && !sent}
-              onClick={() => edit(sent ? [w] : [...line, w])}
+              disabled={line.length >= 6}
+              onClick={() => edit([...line, w])}
             >
               <Picture icon={w.icon} />
               <span>{title(w, lang)}</span>
@@ -144,23 +144,25 @@ export function Understand({
   change,
   mic,
   post,
-}: Props & { mic: boolean; post: Post }) {
+  cloud = false,
+  active = true,
+}: Props & { mic: boolean; post: Post; cloud?: boolean; active?: boolean }) {
   const [text, setText] = useState('')
   const [matches, setMatches] = useState<Tile[]>([])
-  const [phase, setPhase] = useState<'idle' | 'search' | 'suggest' | 'done' | 'review' | 'saved'>('idle')
+  const [phase, setPhase] = useState<'idle' | 'search' | 'suggest' | 'done' | 'review' | 'saved' | 'repair' | 'preview'>('idle')
   const [note, setNote] = useState('')
-  const [listening, setListening] = useState(false)
+  const listening = false
+  const [repairGroup, setRepairGroup] = useState('needs')
+  const [context, setContext] = useState('none')
   const [model, setModel] = useState(false)
+  const [fallback, setFallback] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const ear = useRef<SpeechEngine | null>(null)
   const ticket = useRef(0)
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
   const chosen = matches[0]
   const input = useRef<HTMLInputElement>(null)
   useEffect(
     () => () => {
-      ear.current?.abort()
-      ear.current = null
       ticket.current++
     },
     [],
@@ -171,72 +173,23 @@ export function Understand({
     setMatches([])
     setPhase('idle')
     setModel(false)
+    setFallback(null)
     setNote('')
-  }
-  function listen() {
-    if (ear.current) {
-      ear.current.stop()
-      return
-    }
-    if (!mic || !Recognition) {
-      setNote(
-        !mic
-          ? t(
-              'A caregiver can turn on the microphone in settings. You can type or use pictures now.',
-              'অভিভাবক সেটিংস থেকে মাইক চালু করতে পারবেন। এখন লিখতে বা ছবি বেছে নিতে পারো।',
-            )
-          : t(
-              'This browser doesn’t support dictation. Try typing or pictures.',
-              'এই ব্রাউজারে মাইক দিয়ে লেখা যায় না। লিখে দেখো অথবা ছবি দেখাও।',
-            ),
-      )
-      return
-    }
-    edit('')
-    const engine = new Recognition()
-    ear.current = engine
-    engine.lang = speechLocale(lang)
-    engine.onresult = (e) => {
-      if (ear.current === engine) edit(e.results[0][0].transcript.slice(0, 100))
-    }
-    engine.onerror = () =>
-      setNote(
-        t(
-          'I couldn’t hear that. Try typing or using pictures.',
-          'শুনতে পেলাম না। লিখে দেখো অথবা ছবি বেছে নাও।',
-        ),
-      )
-    engine.onend = () => {
-      ear.current = null
-      setListening(false)
-    }
-    try {
-      engine.start()
-      setListening(true)
-    } catch {
-      engine.onerror()
-      engine.onend()
-    }
   }
   async function search(value: string) {
     if (!value.trim()) return
     edit(value)
     const id = ticket.current
     setPhase('search')
-    let results: Tile[] = findMatches(value, words)
-    if (results.length > 1) {
-      try {
-        const candidates = results.map(({ id, en, bn, alias }) => ({ id, en, bn, alias }))
-        const ranked = await request<{ model: boolean; ids: string[] }>('/rank', { text: value, candidates })
-        if (id !== ticket.current) return
-        if (ranked.model) {
-          results = [...results].sort((a, b) => ranked.ids.indexOf(a.id) - ranked.ids.indexOf(b.id))
-          setModel(true)
-        }
-      } catch {
-        /* Keep the verified matches in local order. */
-      }
-    }
+    let ids = interpretation(value, words, lang, context).candidates.map(candidate => candidate.id)
+    try {
+      const result = await request<{ model: boolean; candidates: { id: string }[]; fallback: string | null }>('/interpret', { text: value, language: lang, context })
+      if (id !== ticket.current) return
+      ids = [...new Set(result.candidates.map(candidate => candidate.id))].filter(candidate => ids.includes(candidate)).slice(0, 3)
+      setModel(result.model)
+      setFallback(result.fallback)
+    } catch { /* Keep locally approved matches. */ }
+    const results = ids.map(id => words.find(word => word.id === id)).filter((word): word is Tile => Boolean(word))
     if (id === ticket.current) {
       setMatches(results)
       setPhase('suggest')
@@ -249,6 +202,7 @@ export function Understand({
     record('confirmed', match.id)
   }
   function reject() {
+    stopSpeech()
     record('rejected')
     setMatches([])
     setModel(false)
@@ -256,6 +210,16 @@ export function Understand({
   function reset() {
     edit('')
     requestAnimationFrame(() => input.current?.focus())
+  }
+  async function sendChosenReview() {
+    if (!chosen || saving || !text.trim()) return
+    const id = ticket.current
+    setSaving(true)
+    try {
+      await post('/review', { attempt: text, en: chosen.en, bn: chosen.bn })
+      if (id === ticket.current) setPhase('saved')
+    } catch { if (id === ticket.current) setNote(t('Could not send. Check pending caregiver reviews.', 'পাঠানো যায়নি। অভিভাবকের অপেক্ষমান অনুরোধ দেখো।')) }
+    finally { setSaving(false) }
   }
   async function submitReview(form: HTMLFormElement) {
     const fields = new FormData(form)
@@ -301,21 +265,19 @@ export function Understand({
               aria-label={t('Your words', 'তোমার কথা')}
               onChange={(e) => edit(e.target.value)}
             />
-            <button
-              type="button"
-              onClick={listen}
-              className={'mic-btn' + (listening ? ' live' : '')}
-              aria-label={t('Microphone', 'মাইক')}
-              aria-pressed={listening}
-            >
-              {listening ? <Square /> : <Mic />}
-            </button>
+
           </div>
           <button className="primary" disabled={!text.trim() || listening || phase === 'search'}>
             {phase === 'search' ? t('Looking…', 'খুঁজছি…') : t('Find what I mean', 'আমার কথা বোঝো')}
             <CornerDownLeft size={20} />
           </button>
         </form>
+        <label>{t('Where are you?', 'কোথায় আছ?')}
+          <select value={context} onChange={e => { setContext(e.target.value); edit(text) }}>
+            {[['none', 'No context', 'নির্দিষ্ট জায়গা নয়'], ['kitchen', 'Kitchen', 'রান্নাঘর'], ['playground', 'Playground', 'খেলার মাঠ'], ['family', 'Family', 'পরিবার'], ['school', 'School', 'স্কুল']].map(([id, en, bn]) => <option key={id} value={id}>{t(en, bn)}</option>)}
+          </select>
+        </label>
+        <AudioInput lang={lang} enabled={mic} cloud={cloud} active={active} onTranscript={edit} />
         {phase === 'idle' && !listening && (
           <div className="try-words">
             <span>{t('Try', 'চেষ্টা করো')}</span>
@@ -332,7 +294,15 @@ export function Understand({
             (matches.length ? (
               <>
                 <h3>{t('Did you mean…', 'তুমি কি বলতে চাও…')}</h3>
-                {model && <p>{t('Ordered by the local model', 'স্থানীয় মডেলের সাজানো ফলাফল')}</p>}
+                {model && <p>{t('Ordered by the configured model; you decide.', 'সাজানো মডেলের সাহায্যে; সিদ্ধান্ত তোমার।')}</p>}
+                {fallback && (
+                  <p role="status">
+                    {t(
+                      'Optional model unavailable — using approved picture matches. You still confirm every choice.',
+                      'ঐচ্ছিক মডেল পাওয়া যায়নি — অনুমোদিত ছবির মিল ব্যবহার করা হচ্ছে। প্রতিটি পছন্দ তুমি নিশ্চিত করো।',
+                    )}
+                  </p>
+                )}
                 {matches.map((match) => (
                   <div key={match.id} className="match-row">
                     <Picture icon={match.icon} />
@@ -358,7 +328,8 @@ export function Understand({
                   )}
                 </p>
                 <div className="result-actions">
-                  <button className="secondary" onClick={reset}>
+                  <button className="primary" onClick={() => setPhase('repair')}>{t('Let me show you', 'ছবি দিয়ে দেখাই')}</button>
+                  <button className="secondary" onClick={() => { edit(text); input.current?.focus() }}>
                     <RotateCcw size={18} />
                     {t('Try again', 'আবার চেষ্টা')}
                   </button>
@@ -369,6 +340,23 @@ export function Understand({
                 </div>
               </>
             ))}
+          {phase === 'repair' && <section>
+            <h3>{t('Let me show you', 'ছবি দিয়ে দেখাই')}</h3>
+            <p>{t('Your expression:', 'তোমার কথা:')} “{text}”</p>
+            <div className="choices" role="group" aria-label={t('Picture groups', 'ছবির ধরন')}>
+              {wordGroups.map(([key, en, bn]) => <button key={key} aria-pressed={repairGroup === key} onClick={() => setRepairGroup(key)}>{t(en, bn)}</button>)}
+            </div>
+            <div className="word-grid all-words">
+              {words.filter(word => word.category === repairGroup || word.category === 'mine').map(word =>
+                <button className="word" key={word.id} onClick={() => { setMatches([word]); setPhase('preview') }}><Picture icon={word.icon} /><span>{title(word, lang)}</span></button>)}
+            </div>
+            <button className="secondary" onClick={() => setPhase('suggest')}>{t('Back', 'ফিরে যাও')}</button>
+          </section>}
+          {phase === 'preview' && chosen && <section>
+            <h3>{t('Is this your message?', 'এটাই কি তোমার কথা?')}</h3><Picture icon={chosen.icon} /><p>{chosen[lang] || chosen.en}</p>
+            <button className="primary" onClick={() => confirm(chosen)}>{t('Yes, say it', 'হ্যাঁ, বলো')}</button>
+            <button className="secondary" onClick={() => setPhase('repair')}>{t('Something else', 'অন্য কিছু')}</button>
+          </section>}
           {phase === 'done' && (
             <>
               <h3 className="said">
@@ -380,6 +368,8 @@ export function Understand({
                   <Volume2 />
                   {t('Say again', 'আবার বলো')}
                 </button>
+                <button className="secondary" onClick={stopSpeech}>{t('Stop playback', 'শোনা থামাও')}</button>
+                <button className="secondary" disabled={saving} onClick={() => void sendChosenReview()}>{t('Send for caregiver review', 'অভিভাবকের অনুমোদনের জন্য পাঠাও')}</button>
                 <button className="secondary" onClick={reset}>
                   {t('New message', 'নতুন বার্তা')}
                 </button>
@@ -426,7 +416,10 @@ export function Understand({
           )}
         </div>
       </div>
-      <button className="secondary" onClick={change}>
+      <div className="result-actions">
+        {words.filter(word => ['help', 'no', 'wait', 'pain', 'stop'].includes(word.id)).map(word => <button className="secondary" key={word.id} onClick={() => { setMatches([word]); setPhase('preview') }}>{title(word, lang)}</button>)}
+      </div>
+      <button className="secondary" onClick={() => setPhase('repair')}>
         <Grid2X2 />
         {t('Use the picture board', 'ছবি দিয়ে বলো')}
         <ArrowRight size={20} />

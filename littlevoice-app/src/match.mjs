@@ -20,6 +20,13 @@ function near(a, b) {
   return a.slice(i + Number(a.length >= b.length)) === b.slice(i + Number(a.length <= b.length))
 }
 
+function sharesPrefix(query, example) {
+  if (!/^[a-z]{2,3}$/.test(query)) return false
+  return normalize(example)
+    .split(' ')
+    .some((part) => part.startsWith(query) && part.length >= query.length + 2 && part.length <= query.length + 4)
+}
+
 export function findMatches(text, words) {
   const query = normalize(text)
   if (!query) return []
@@ -40,7 +47,16 @@ export function findMatches(text, words) {
     }
     if (score) results.push({ word, score })
   }
-  const best = results.some((r) => r.score === 2) ? 2 : 1
+  if (results.length === 0 && /^[a-z]{2,3}$/.test(query)) {
+    for (const word of words) {
+      const candidates = [word.en, ...(word.title || [])]
+      if (candidates.some((example) => example && sharesPrefix(query, example))) {
+        results.push({ word, score: 0.5 })
+      }
+    }
+    if (new Set(results.map((r) => r.word.id)).size < 2) return []
+  }
+  const best = results.some((r) => r.score === 2) ? 2 : results.some((r) => r.score === 1) ? 1 : 0.5
   return results
     .filter((r) => r.score === best)
     .slice(0, 5)

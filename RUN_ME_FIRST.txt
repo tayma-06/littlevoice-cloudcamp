@@ -7,9 +7,11 @@ LOCAL PREVIEW:
 4. Open Caregiver Space > Approve example. Explore the story, adventures and games.
 
 PUBLIC LIVE DEMO (THE URL CLOUDCAMP REQUIRES):
-1. Visit https://app.netlify.com/drop
-2. Drag the extracted LittleVoice_Demo/PUBLIC_SITE folder onto Netlify Drop.
-3. Copy your real https://YOUR-SITE.netlify.app URL into Demo / Live Links.
+1. Open https://littlevoice-cloudcamp-public.netlify.app or
+   https://littlevoice-cloudcamp-demo.netlify.app.
+2. Copy the URL you want into Demo / Live Links.
+3. To redeploy, run "netlify deploy --prod --dir=littlevoice-app/dist" from the repository root,
+   or import the GitHub repository so netlify.toml builds littlevoice-app automatically.
 4. Test the public URL yourself.
 
 YOUTUBE LINK (ALSO REQUIRED):
@@ -23,6 +25,7 @@ OPTIONAL LOCAL AI:
 - Browse http://127.0.0.1:8000. The top badge changes when Ollama is connected.
 - Public Netlify demo is transparent retrieval mode. Do NOT claim it has a remote LLM.
 
-IMPORTANT FOR BUILD PROVENANCE: This shipped demo uses HTML/CSS/JavaScript with
-optional Python stdlib/Ollama, not React/FastAPI/PostgreSQL. Update CloudCamp's
-"tools used" claims to reflect what you've actually implemented.
+IMPORTANT FOR BUILD PROVENANCE: The Netlify app uses React/TypeScript/Vite with
+browser-local storage. The older PUBLIC_SITE demo uses HTML/CSS/JavaScript with
+optional Python stdlib/Ollama. Neither includes FastAPI, PostgreSQL, validated ASR
+or clinical evaluation. Update CloudCamp's "tools used" claims accordingly.

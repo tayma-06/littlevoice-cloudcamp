@@ -8,6 +8,9 @@ import {
   themeIds,
 } from './learning.mjs'
 
+import { interpretation } from './interpret.mjs'
+import { baseWords } from './vocabulary.mjs'
+
 export type Lang = 'en' | 'bn'
 export type Pair = [string, string]
 export type Word = { id: string; en: string; bn: string; alias: string; icon: string }
@@ -105,6 +108,7 @@ export type RecordEvent = (
   detail?: EventDetail,
 ) => void
 export type State = {
+  consent: { text: boolean; speech: boolean }
   name: string
   goal: number
   pinSet: boolean
@@ -139,6 +143,7 @@ const eventKinds = new Set<Usage['kind']>([
 ])
 const protectedPaths = new Set([
   '/profile',
+  '/consent',
   '/word',
   '/word/delete',
   '/review/resolve',
@@ -146,32 +151,15 @@ const protectedPaths = new Set([
   '/learning/difficulty',
   '/reset',
 ])
-const starterIds = new Set([
-  'water',
-  'food',
-  'toilet',
-  'help',
-  'happy',
-  'sad',
-  'yes',
-  'no',
-  'more',
-  'rest',
-  'stop',
-  'home',
-  'milk',
-  'play',
-  'book',
-  'thanks',
-  'love',
-  'excited',
-  'angry',
-  'scared',
-])
+const starterIds = new Set(baseWords.map(word => word.id))
 
 class ApiRequestError extends Error {}
 
 let browserMode = false
+let serverConnected = false
+let memoryStored: Stored | undefined
+let unlockedUntil = 0
+export const isBrowserMode = () => browserMode
 
 export async function request<T>(path: string, data?: object): Promise<T> {
   if (browserMode) return browserRequest<T>(path, data)
@@ -187,14 +175,16 @@ export async function request<T>(path: string, data?: object): Promise<T> {
           },
     )
     if (!(res.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
+      if (serverConnected || path !== '/state' || data !== undefined) throw new ApiRequestError('The server is unavailable. Your message has been kept.')
       browserMode = true
       return browserRequest<T>(path, data)
     }
+    serverConnected = true
     const payload = await res.json()
     if (!res.ok) throw new ApiRequestError(payload.error || 'Could not save changes')
     return payload as T
   } catch (error) {
-    if (error instanceof ApiRequestError) throw error
+    if (error instanceof ApiRequestError || serverConnected || path !== '/state' || data !== undefined) throw error
     browserMode = true
     return browserRequest<T>(path, data)
   }
@@ -203,6 +193,7 @@ export async function request<T>(path: string, data?: object): Promise<T> {
 function fresh(): Stored {
   return {
     state: {
+      consent: { text: false, speech: false },
       name: 'Rumi',
       goal: 3,
       pinSet: false,
@@ -223,7 +214,7 @@ function fresh(): Stored {
 
 function loadStored(): Stored {
   const raw = localRead(browserKey)
-  if (!raw) return fresh()
+  if (!raw) return memoryStored || fresh()
   try {
     const parsed = JSON.parse(raw) as Partial<Stored>
     const state: State = { ...fresh().state, ...(parsed.state || {}) }
@@ -231,6 +222,8 @@ function loadStored(): Stored {
     state.events = Array.isArray(state.events) ? state.events : []
     state.reviews = Array.isArray(state.reviews) ? state.reviews : []
     state.pending = state.reviews.length
+    state.unlocked = unlockedUntil > Date.now()
+    state.consent = { text: false, speech: false }
     return {
       state,
       overrides: normalizeOverrides(parsed.overrides ?? parsed.state?.learning?.overrides) as Overrides,
@@ -244,7 +237,8 @@ function loadStored(): Stored {
 }
 
 function saveStored(stored: Stored) {
-  localSave(browserKey, JSON.stringify(stored))
+  memoryStored = stored
+  localSave(browserKey, JSON.stringify({ ...stored, state: { ...stored.state, unlocked: false } }))
 }
 
 function snapshot(stored: Stored): State {
@@ -329,7 +323,14 @@ async function browserRequest<T>(path: string, data: object = {}): Promise<T> {
   const now = Date.now()
   prune(state, now)
 
+  state.unlocked = unlockedUntil > now
   if (path === '/state') return snapshot(stored) as T
+  if (path === '/interpret') {
+    const body = data as { text: string; language: Lang; context?: string }
+    if (typeof body.text !== 'string' || body.text.length > 100 || !['en', 'bn'].includes(body.language)) throw new Error('Check your words.')
+    return interpretation(body.text, [...baseWords, ...state.words], body.language, body.context) as T
+  }
+  if (path.startsWith('/speech/')) throw new Error('Cloud speech needs the local Node server. Device speech and pictures remain available.')
   if (path === '/learning/plan') {
     const { learning } = snapshot(stored)
     return {
@@ -378,7 +379,10 @@ async function browserRequest<T>(path: string, data: object = {}): Promise<T> {
   }
   if (path === '/lock') {
     state.unlocked = false
+    unlockedUntil = 0
   } else if (path === '/reset') {
+    requireUnlock(stored)
+    unlockedUntil = 0
     const replacement = fresh()
     stored.state = replacement.state
     stored.overrides = replacement.overrides
@@ -406,9 +410,12 @@ async function browserRequest<T>(path: string, data: object = {}): Promise<T> {
     stored.retryAfter = 0
     state.pinSet = true
     state.unlocked = true
+    unlockedUntil = now + 15 * 60_000
   } else if (protectedPaths.has(path)) {
     requireUnlock(stored)
-    if (path === '/profile') {
+    if (path === '/consent') {
+      throw new Error('Cloud providers require the local Node server. No data was sent.')
+    } else if (path === '/profile') {
       const body = data as { name?: unknown; goal?: unknown; mic?: unknown }
       if (!Number.isInteger(body.goal) || Number(body.goal) < 1 || Number(body.goal) > 10)
         throw new Error('Check the fields and try again.')

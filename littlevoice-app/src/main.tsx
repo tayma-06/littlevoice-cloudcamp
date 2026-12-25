@@ -19,6 +19,7 @@ import {
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/noto-sans-bengali'
 import './style.css'
+import './experience.css'
 import {
   localRead,
   localSave,
@@ -30,10 +31,11 @@ import {
   type Usage,
 } from './api'
 import { Picture, tiles, title, type Tile } from './words'
-import { readAloud, stopSpeech } from './speech'
+import { configureSpeech, readAloud, stopSpeech } from './speech'
 import { Board, Understand } from './Talk'
-import { Activities } from './Activities'
+import { Experience } from './Experience'
 import { Caregiver } from './Caregiver'
+import { Wordmark } from './Wordmark'
 
 const activities = [
   ['talk', 'Understand Me', 'আমাকে বোঝো', 'Find the words to say', 'কথা খুঁজে নাও'],
@@ -48,10 +50,13 @@ const sections = [
   ['stars', 'My stars', 'আমার তারা', Star],
   ['caregiver', 'Caregiver', 'অভিভাবক', UserRound],
 ] as const
-type Page = (typeof activities)[number][0] | (typeof sections)[number][0]
+type Page = string
+function hashValue(): string {
+  return location.hash.slice(1)
+}
 function pageFromHash(): Page {
-  const value = location.hash.slice(1)
-  return [...sections, ...activities].find((row) => row[0] === value)?.[0] || 'home'
+  const value = hashValue().split('/')[0]
+  return [...sections, ...activities].find((row) => row[0] === value)?.[0] || value || 'home'
 }
 function StarIcon({ size = 22 }: { size?: number }) {
   return <Star size={size} fill="#ffcc48" color="#efa91e" aria-hidden="true" />
@@ -170,6 +175,7 @@ function QuickDialog({
 }
 
 function App() {
+  const [hash, setHash] = useState(hashValue)
   const [page, setPage] = useState<Page>(pageFromHash)
   const [lang, setLang] = useState<Lang>(localRead('lv-lang') === 'bn' ? 'bn' : 'en')
   const [state, setState] = useState<State>()
@@ -177,6 +183,7 @@ function App() {
   const [toast, setToast] = useState('')
   const [quick, setQuick] = useState<Tile>()
   const [initial, setInitial] = useState<Tile>()
+  const [calm, setCalm] = useState(() => localRead('lv-calm') === 'yes')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useRef(Promise.resolve<unknown>(null))
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
@@ -210,6 +217,7 @@ function App() {
       setQuick(undefined)
       setToast('')
       setPage(next)
+      setHash(hashValue())
       stopSpeech()
       window.scrollTo(0, 0)
       document.querySelector('main')?.focus({ preventScroll: true })
@@ -238,11 +246,19 @@ function App() {
       document.removeEventListener('visibilitychange', hide)
     }
   }, [state, page, post])
-  const heading = [...sections, ...activities].find((s) => s[0] === page)!
+  useEffect(() => { configureSpeech(Boolean(state?.consent?.speech)) }, [state?.consent?.speech])
+  const heading = [...sections, ...activities].find((s) => s[0] === page) || ['', 'LittleVoice', 'লিটলভয়েস']
   useEffect(() => {
     document.documentElement.lang = lang
     document.title = t(heading[1], heading[2]) + ' · LittleVoice'
   }, [lang, page])
+  useEffect(() => {
+    document.body.classList.toggle('calm', calm)
+  }, [calm])
+  function chooseCalm(value: boolean) {
+    localSave('lv-calm', value ? 'yes' : 'no')
+    setCalm(value)
+  }
   function go(dest: Page) {
     location.hash = dest
   }
@@ -303,10 +319,7 @@ function App() {
       <header className="app-header">
         <div className="shell topbar">
           <a className="brand" href="#home" aria-label="LittleVoice">
-            <img src="/logo.svg" alt="" />
-            <span>
-              Little<b>Voice</b>
-            </span>
+            <Wordmark />
           </a>
           <nav aria-label={t('Main', 'মূল মেনু')}>
             {sections.slice(0, 3).map(([id, en, bn, Icon]) => (
@@ -338,7 +351,7 @@ function App() {
         </div>
       </header>
       <main className="shell" tabIndex={-1} id="main">
-        {page !== 'home' && (
+        {page !== 'home' && !['play', 'story', 'adventure'].includes(page) && (
           <div className="page-heading">
             <button
               className="back"
@@ -352,25 +365,40 @@ function App() {
         )}
         {page === 'home' && (
           <>
-            <section className="welcome">
+            <section className="welcome meadow">
+              <div className="meadow-scene" aria-hidden="true" />
               <div className="welcome-copy">
-                <h1>
+                <div className="hello">
                   {t('Hello, ', 'হ্যালো, ')}
                   {name}!
-                  <svg viewBox="0 0 40 40" aria-hidden="true">
-                    <path
-                      d="M8 17 11 5M18 23 31 11M24 33 36 31"
-                      stroke="#ffac26"
-                      strokeWidth="5.4"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </h1>
-                <p>{t('What would you like to do today?', 'আজ তুমি কী করতে চাও?')}</p>
-                <button className="primary lets-talk" onClick={() => go('words')}>
-                  <MessageCircleMore size={24} />
-                  {t('Let’s talk', 'চলো কথা বলি')}
-                </button>
+                </div>
+                <h1>{t('Give Every Child a Bright Voice', 'প্রতিটি শিশুর উজ্জ্বল কণ্ঠ')}</h1>
+                <p>
+                  {t(
+                    'Point to a picture, build a sentence, and let LittleVoice say it aloud — in English or বাংলা.',
+                    'ছবি দেখিয়ে বাক্য বানাও, আর লিটলভয়েসে শুনে নাও — ইংরেজি বা বাংলায়।',
+                  )}
+                </p>
+                <div className="meadow-actions">
+                  <button className="primary lets-talk" onClick={() => go('words')}>
+                    <MessageCircleMore size={24} />
+                    {t('Let’s talk', 'চলো কথা বলি')}
+                  </button>
+                  <a className="meadow-btn" href="#talk">
+                    {t('Understand Me', 'আমাকে বোঝো')}
+                    <ArrowRight size={19} />
+                  </a>
+                </div>
+              </div>
+              <div className="meadow-card">
+                <Wordmark className="logoart" />
+                <img className="meadow-friends" src="/friends.png" alt="" draggable={false} />
+                <div className="meadow-quick">
+                  <a href="#words">{t('Picture Words', 'ছবির শব্দ')}</a>
+                  <a href="#play">{t('Play Lab', 'খেলার ঘর')}</a>
+                  <a href="#story">{t('Stories', 'গল্প')}</a>
+                  <a href="#adventure">{t('Routines', 'রোজকার কাজ')}</a>
+                </div>
               </div>
             </section>
             {state.learning.recommendations.length > 0 && (
@@ -435,23 +463,29 @@ function App() {
             </section>
           </>
         )}
-        {page === 'words' && <Board {...props} initial={initial} change={() => go('talk')} />}
-        {page === 'talk' && <Understand {...props} mic={state.mic} post={post} change={() => go('words')} />}
-        {(page === 'play' || page === 'story' || page === 'adventure') && (
-          <Activities
+        <div hidden={page !== 'words'}><Board {...props} initial={initial} change={() => go('talk')} /></div>
+        <div hidden={page !== 'talk'}><Understand {...props} mic={state.mic} cloud={state.consent?.speech} active={page === 'talk'} post={post} change={() => go('words')} /></div>
+        {['play', 'story', 'adventure'].includes(page) && (
+          <Experience
             key={page}
-            mode={page}
+            route={hash}
             lang={lang}
             name={name}
             words={words}
             speak={speak}
             record={record}
-            learning={state.learning}
-            onComplete={() => record(page)}
           />
         )}
         {page === 'caregiver' && (
-          <Caregiver lang={lang} state={state} post={post} exit={() => go('home')} label={label} />
+          <Caregiver
+            lang={lang}
+            state={state}
+            post={post}
+            exit={() => go('home')}
+            label={label}
+            calm={calm}
+            onCalm={chooseCalm}
+          />
         )}
         {page === 'stars' && (
           <>

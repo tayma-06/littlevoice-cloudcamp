@@ -50,6 +50,7 @@ function phrase(body) {
 
 export const protectedPaths = new Set([
   '/profile',
+  '/consent',
   '/word',
   '/word/delete',
   '/review/resolve',
@@ -69,6 +70,25 @@ function level(value, min, max) {
 
 export function validate(path, body) {
   switch (path) {
+    case '/consent':
+      fields(body, ['text', 'speech'])
+      return { text: flag(body.text), speech: flag(body.speech) }
+    case '/interpret':
+      fields(body, ['text', 'language', 'context'])
+      if (!['en', 'bn'].includes(body.language) || !['none', 'kitchen', 'playground', 'family', 'school'].includes(body.context ?? 'none')) invalid()
+      return { text: text(body.text), language: body.language, context: body.context ?? 'none' }
+    case '/speech/transcribe': {
+      fields(body, ['audio', 'mimeType', 'language'])
+      if (!['en', 'bn'].includes(body.language) || body.mimeType !== 'audio/wav' ||
+        typeof body.audio !== 'string' || body.audio.length > 4 * 1024 * 1024 || body.audio.length < 16 ||
+        body.audio.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.audio)) invalid()
+      return { audio: body.audio, mimeType: body.mimeType, language: body.language }
+    }
+    case '/speech/synthesize':
+      fields(body, ['text', 'language', 'rate'])
+      if (!['en', 'bn'].includes(body.language) || (body.rate !== undefined &&
+        (typeof body.rate !== 'number' || !Number.isFinite(body.rate) || body.rate < 0.5 || body.rate > 1.5))) invalid()
+      return { text: text(body.text, 600), language: body.language, rate: body.rate ?? 0.9 }
     case '/event': {
       fields(body, ['kind', 'word', 'tag', 'result', 'level'])
       if (!eventKinds.has(body.kind)) invalid()

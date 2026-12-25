@@ -3,11 +3,20 @@ import { Brain, ChartColumn, Check, LockKeyhole, LogOut, Plus, Trash2 } from 'lu
 import type { Lang, Preference, State, Post } from './api'
 import { Picture } from './words'
 import './caregiver.css'
+import { SpeechDiagnostics } from './SpeechDiagnostics'
 
-type Props = { lang: Lang; state: State; post: Post; exit: () => void; label: (id: string) => string }
+type Props = {
+  lang: Lang
+  state: State
+  post: Post
+  exit: () => void
+  label: (id: string) => string
+  calm?: boolean
+  onCalm?: (value: boolean) => void
+}
 type Tab = 'activity' | 'learning' | 'review' | 'words' | 'profile'
 
-export function Caregiver({ lang, state, post, exit, label }: Props) {
+export function Caregiver({ lang, state, post, exit, label, calm = false, onCalm }: Props) {
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
   const [tab, setTab] = useState<Tab>('activity')
   const [days, setDays] = useState(7)
@@ -456,6 +465,8 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
               >
                 <h3>“{r.attempt}”</h3>
                 <small>{new Date(r.at).toLocaleString(lang)}</small>
+                <p>{t('Child supplied:', 'শিশুর দেওয়া কথা:')} {r.en}{r.bn ? ' · ' + r.bn : ''}</p>
+                <p>{t('Caregiver proposal (editable below):', 'অভিভাবকের প্রস্তাব (নিচে পরিবর্তনযোগ্য):')}</p>
                 {phraseFields(r)}
                 <div className="cg-row">
                   <button disabled={busy} className="primary">
@@ -504,6 +515,16 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                 <input type="checkbox" name="mic" defaultChecked={state.mic} />
                 {t('Allow microphone input', 'মাইক্রোফোন ব্যবহারের অনুমতি দিন')}
               </label>
+              {onCalm && (
+                <label className="cg-mic">
+                  <input
+                    type="checkbox"
+                    checked={calm}
+                    onChange={(e) => onCalm(e.target.checked)}
+                  />
+                  {t('Calm view (fewer visual distractions)', 'শান্ত দৃশ্য (কম ভিজ্যুয়াল বিঘ্ন)')}
+                </label>
+              )}
               <p>
                 {t(
                   'When dictation is used, the browser may send audio to an external speech service. LittleVoice does not store recordings.',
@@ -514,6 +535,18 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                 {t('Save settings', 'সেটিংস সংরক্ষণ করুন')}
               </button>
             </form>
+            <form className="cg-form" onSubmit={e => {
+              e.preventDefault()
+              const fields = new FormData(e.currentTarget)
+              void save('/consent', { text: fields.has('cloud-text'), speech: fields.has('cloud-speech') }, t('Provider choices saved.', 'প্রোভাইডারের পছন্দ সংরক্ষিত।'))
+            }}>
+              <h3>{t('Optional cloud services', 'ঐচ্ছিক ক্লাউড সেবা')}</h3>
+              <p>{t('Off by default. Text ranking sends only the current expression and approved candidates to Gemini. Cloud speech sends a recording only after Send to Gemini, and sends confirmed message text to Google for playback. LittleVoice does not store recordings. Provider retention and charges depend on your account.', 'শুরুতে বন্ধ থাকে। টেক্সট সাজাতে শুধু বর্তমান কথা ও অনুমোদিত প্রস্তাব Gemini-তে যায়। Gemini-তে পাঠাও চাপলে রেকর্ডিং যায়; নিশ্চিত করা কথা Google-এ যায় শোনানোর জন্য। LittleVoice রেকর্ডিং রাখে না। প্রোভাইডারের সংরক্ষণ ও খরচ আপনার অ্যাকাউন্ট অনুযায়ী।')}</p>
+              <label className="cg-mic"><input type="checkbox" name="cloud-text" defaultChecked={state.consent?.text} />{t('Allow Gemini text ranking', 'Gemini দিয়ে প্রস্তাব সাজানোর অনুমতি দিন')}</label>
+              <label className="cg-mic"><input type="checkbox" name="cloud-speech" defaultChecked={state.consent?.speech} />{t('Allow Google / Gemini cloud speech', 'Google / Gemini ক্লাউড স্পিচের অনুমতি দিন')}</label>
+              <button className="primary" disabled={busy}>{t('Save provider choices', 'প্রোভাইডারের পছন্দ সংরক্ষণ করুন')}</button>
+            </form>
+            <SpeechDiagnostics lang={lang} />
             <div className="cg-form cg-item">
               <h3>{t('Reset this profile', 'এই প্রোফাইল মুছুন')}</h3>
               <p>

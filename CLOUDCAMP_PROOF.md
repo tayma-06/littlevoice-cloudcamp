@@ -12,11 +12,11 @@ Event: CloudCamp — International AI Builders Congress
 | Local host + AI adapter | Python 3 standard library (`http.server`, `urllib`) | `server.py` (`python -m py_compile server.py` passes) |
 | Optional model | Ollama with `qwen2.5:3b`, constrained re-ranking only | `server.py` allow-list validation and JSON-mode prompt |
 | Persistence | Browser `localStorage` key `littlevoice_v2`, migrated from `littlevoice_demo_v1` | `app.js` `load()` / `save()` |
-| Static deployment | GitHub Pages and Netlify, publishing `PUBLIC_SITE`, no build command | `netlify.toml`, `.github/workflows/deploy-pages.yml` |
+| Static deployment | GitHub Pages publishes `PUBLIC_SITE`; Netlify builds `littlevoice-app` and publishes `dist` | `netlify.toml`, `.github/workflows/deploy-pages.yml` |
 | Docs | Public `/docs` page with full technical disclosure | `docs.html` / `PUBLIC_SITE/docs.html` |
 | Tests | Node built-in test runner, custom zero-dependency DOM shim | `tests/smoke.test.js` |
 
-No React, FastAPI, PostgreSQL, paid API, database, or external frontend package is used. This is intentional: the existing working dependency-free prototype was preserved and substantially redesigned.
+The zero-install `PUBLIC_SITE` prototype intentionally uses no framework or external frontend package. The Netlify app now uses React, TypeScript and Vite with a browser-local fallback; its optional local Node/SQLite server is separate. No FastAPI, PostgreSQL, paid API, hosted database, validated ASR or clinical evaluation is claimed.
 
 ## 2. Implemented feature list
 
@@ -63,7 +63,7 @@ Result: **13 passed, 0 failed** (Node 24). Covered:
 10. `/docs` includes all required disclosure sections and the real repository link.
 11. Responsive CSS includes mobile navigation, reduced-motion support and large tap targets.
 12. Local AI adapter source enforces the approved-ID allow-list and JSON output.
-13. `netlify.toml` publishes `PUBLIC_SITE`; all referenced static assets exist; `/docs` rewrite is present.
+13. Deployment configs publish the React app on Netlify and the older static demo on Pages; all referenced static assets exist; `/docs` rewrite is present.
 
 Additional checks:
 
@@ -72,17 +72,20 @@ Additional checks:
 - Local HTTP smoke test of `PUBLIC_SITE` on `127.0.0.1:8099` — `/`, `/index.html`, `/styles.css`, `/app.js`, `/docs.html`, `/assets/favicon.svg` all returned HTTP 200 with correct content types.
 - Redesigned local browser QA server on `127.0.0.1:8765` — `GET /index.html` returned HTTP 200.
 - Desktop and mobile screenshots regenerated from the cleaned UI in `screenshots/` for Home, Understand Me, Story and Caregiver Space.
+- React app: `npm test` — **14 passed, 0 failed**; `npm run build` — TypeScript check and Vite build passed.
+- React app: `npm run test:e2e` with Edge — **7 passed, 0 failed**.
+- Static-host smoke test: compiled `dist` served without the Node API rendered the UI and saved browser state.
 - GitHub repository verified public: https://github.com/tayma-06/littlevoice-cloudcamp
 
 Live public demo: https://tayma-06.github.io/littlevoice-cloudcamp/ — workflow `44804319594` completed successfully for the earlier redesign, and cleanup workflow `44863728690` also completed successfully. Cache-busted requests to `/app.js` and `/docs.html` returned HTTP 200; served content contains `littlevoice_v2` and `Pick a topic`, with no character names, cartoon art references, or emoji.
 
-Netlify production redeploy completed for both projects with `PUBLIC_SITE` as the publish directory:
-- `littlevoice-cloudcamp-public`: deploy `6b0116f58a5b320f9a902095`
-- `littlevoice-cloudcamp-demo`: deploy `6b0116f5d3747c533ca7e139`
+Netlify now builds `littlevoice-app` with Node 24 and publishes `littlevoice-app/dist`. Production redeploy completed for both projects:
+- `littlevoice-cloudcamp-public`: deploy `6b22791fdb311c20c53a5a1f` — https://littlevoice-cloudcamp-public.netlify.app
+- `littlevoice-cloudcamp-demo`: deploy `6b22791fdcc51de433139c7e` — https://littlevoice-cloudcamp-demo.netlify.app
 
-Public Netlify requests still returned HTTP 401 because this Netlify team enforces private project visibility; making a project public must be done in the Netlify UI (`Project configuration > General > Visitor access > Project visibility > Public > Save`), which has no public API. The Netlify URLs are therefore **deployed but not yet publicly accessible** until that one UI step is completed.
+Both live pages serve the current compiled asset `assets/index-CTzl5EdS.js`, and headless browser smoke tests confirmed that the app renders and saves browser state on each URL. On static hosting the browser stores household data locally; the caregiver PIN is a demo gate, not authentication. The older `PUBLIC_SITE` demo remains on GitHub Pages.
 
-Not verified here: public Netlify access (blocked by team visibility setting), live Ollama inference (Ollama not installed), real-device speech recognition, and visual inspection of generated screenshots in this model.
+Not verified here: live Ollama inference (Ollama not installed), real-device speech recognition, and clinical validity.
 
 ## 6. Commands to run locally
 
@@ -94,4 +97,10 @@ python -m py_compile server.py
 ollama pull qwen2.5:3b
 python server.py
 netlify deploy --prod --dir=PUBLIC_SITE --site=<your-site-id>
+cd littlevoice-app
+npm ci
+npm test
+npm run build
+npm run test:e2e
+netlify deploy --prod --no-build --dir=dist --site=<your-site-id>
 ```

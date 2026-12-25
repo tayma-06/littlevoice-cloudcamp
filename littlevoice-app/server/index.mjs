@@ -1,3 +1,6 @@
+import { interpretation, retrieve } from '../src/interpret.mjs'
+import { baseWords } from '../src/vocabulary.mjs'
+import { speechCapabilities, transcribe, synthesize } from './speech.mjs'
 import { createServer } from 'node:http'
 import { mkdirSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
@@ -30,6 +33,7 @@ const types = new Map(
     '.json': 'application/json',
     '.mp3': 'audio/mpeg',
     '.wav': 'audio/wav',
+    '.mp4': 'video/mp4',
   }),
 )
 
@@ -65,7 +69,7 @@ function setCookies(res, session) {
   if (values.length) res.setHeader('Set-Cookie', values)
 }
 
-async function readJson(req) {
+async function readJson(req, limit = maxBytes) {
   if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     throw new RequestError('Send JSON data.', 415)
   }
@@ -73,7 +77,7 @@ async function readJson(req) {
   const chunks = []
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length
-    if (size > maxBytes) {
+    if (size > limit) {
       req.resume()
       throw new RequestError('Request too large.', 413)
     }
@@ -107,7 +111,31 @@ async function servePage(req, res, distDir, path) {
   if (!file || relative(dir, file).startsWith('..') || isAbsolute(relative(dir, file))) throw missing
   const bytes = await readFile(file).catch(() => null)
   if (!bytes) throw missing
-  res.writeHead(200, { 'Content-Type': type, 'Content-Length': bytes.length })
+  const range = req.headers.range
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range || '')
+  if (match && (match[1] || match[2])) {
+    const start = match[1] ? Number(match[1]) : Math.max(0, bytes.length - Number(match[2]))
+    const end = match[1] && match[2] ? Math.min(bytes.length - 1, Number(match[2])) : bytes.length - 1
+    if (start >= bytes.length || end < start) {
+      res.writeHead(416, { 'Content-Range': 'bytes */' + bytes.length })
+      res.end()
+      return
+    }
+    const chunk = bytes.subarray(start, end + 1)
+    res.writeHead(206, {
+      'Content-Type': type,
+      'Content-Range': 'bytes ' + start + '-' + end + '/' + bytes.length,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': chunk.length,
+    })
+    res.end(req.method === 'HEAD' ? undefined : chunk)
+    return
+  }
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': bytes.length,
+    'Accept-Ranges': 'bytes',
+  })
   res.end(req.method === 'HEAD' ? undefined : bytes)
 }
 
@@ -118,26 +146,78 @@ export function createApp({
   ranker = rank,
   personalizer = personalize,
   generator = generateActivity,
+  transcriber = transcribe,
+  synthesizer = synthesize,
 } = {}) {
   if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 })
   const db = new Households(databasePath)
   db.prune(now())
+
+  const budgets = new Map()
+  function limitProvider(owner, time) {
+    for (const [id, entry] of budgets) if (time - entry.start >= 60000) budgets.delete(id)
+    const entry = budgets.get(owner) || { start: time, count: 0, active: 0 }
+    if (entry.count >= 20 || entry.active >= 2 || (!budgets.has(owner) && budgets.size >= 1024))
+      throw new RequestError('Please wait before trying again.', 429)
+    entry.count++
+    entry.active++
+    budgets.set(owner, entry)
+    return () => { entry.active-- }
+  }
 
   async function handle(req, res) {
     checkOrigin(req)
     const url = req.url.split('?')[0]
     if (!url.startsWith('/api/')) return servePage(req, res, distDir, url)
     const path = url.substring(4)
-    const reading = path === '/state' || path === '/learning/plan'
+    const reading = path === '/state' || path === '/learning/plan' || path === '/speech/status'
     if (req.method !== (reading ? 'GET' : 'POST')) throw new RequestError('Method not allowed.', 405)
-    const data = reading ? {} : validate(path, await readJson(req))
+    const data = reading ? {} : validate(path, await readJson(req, path === '/speech/transcribe' ? 4 * 1024 * 1024 + 1024 : maxBytes))
     const time = now()
     const home = cookie(req, 'lv_home')
     const access = cookie(req, 'lv_access')
+    if (path === '/speech/status') {
+      const session = db.session(home, access, time, false)
+      if (!session.unlocked) throw new RequestError('Unlock caregiver access first.', 403)
+      return send(res, 200, { ...speechCapabilities(), consent: db.consent(session.id) })
+    }
+    if (path === '/speech/transcribe' || path === '/speech/synthesize') {
+      const session = db.session(home, access, time, false)
+      const state = db.snapshot(session, time)
+      if (!state.consent.speech || (path.endsWith('transcribe') && !state.mic))
+        throw new RequestError('A caregiver must enable cloud speech and microphone use first.', 403)
+      const release = limitProvider(session.id, time)
+      try {
+        const result = await (path.endsWith('transcribe') ? transcriber(data) : synthesizer(data))
+        // Discard output if the household was reset or consent was revoked in flight.
+        if (!db.consent(session.id).speech) throw new RequestError('Cloud speech is disabled.', 403)
+        return send(res, 200, result)
+      } finally { release() }
+    }
+    if (path === '/interpret') {
+      const session = db.session(home, access, time, false)
+      const words = [...baseWords, ...db.words(session.id)]
+      const candidates = retrieve(data.text, words, data.context)
+      let ranked
+      if (candidates.length > 1) {
+        const release = limitProvider(session.id, time)
+        try { ranked = await ranker({ text: data.text, candidates: candidates.map(({ id, en, bn, alias }) => ({ id, en, bn, alias })) }, { allowCloud: db.consent(session.id).text }) }
+        finally { release() }
+      }
+      // Re-read approved vocabulary: deleted entries must not survive a pending model call.
+      const result = interpretation(data.text, [...baseWords, ...db.words(session.id)], data.language, data.context,
+        ranked?.model ? ranked.ids : undefined)
+      return send(res, 200, {
+        ...result,
+        fallback: candidates.length > 1 && !ranked?.model ? ranked?.telemetry?.status || 'disabled' : null,
+      })
+    }
     if (path === '/rank') {
       const session = db.session(home, access, time, false)
       db.checkShortlist(session.id, data)
-      return send(res, 200, await ranker(data))
+      const release = limitProvider(session.id, time)
+      try { return send(res, 200, await ranker(data, { allowCloud: db.consent(session.id).text })) }
+      finally { release() }
     }
     if (path === '/learning/plan' || path === '/generate') {
       const planned = db.transact(() => {
@@ -189,7 +269,7 @@ export function createApp({
     res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; form-action 'self'",
+      "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; form-action 'self'",
     )
     try {
       await handle(req, res)

@@ -56,6 +56,10 @@ export class Households {
         data TEXT NOT NULL
       ) STRICT;
     `)
+    const householdColumns = this.db.prepare('PRAGMA table_info(households)').all().map(column => column.name)
+    for (const name of ['cloud_text', 'cloud_speech']) {
+      if (!householdColumns.includes(name)) this.db.exec('ALTER TABLE households ADD COLUMN ' + name + ' INTEGER NOT NULL DEFAULT 0')
+    }
     const columns = this.db.prepare('PRAGMA table_info(events)').all().map((column) => column.name)
     for (const [name, type] of [
       ['tag', 'TEXT'],
@@ -144,6 +148,11 @@ export class Households {
     Object.assign(session, this.session(null, null, now, true), { access: '' })
   }
 
+  consent(owner) {
+    const row = this.db.prepare('SELECT cloud_text, cloud_speech FROM households WHERE id = ?').get(owner)
+    return { text: Boolean(row?.cloud_text), speech: Boolean(row?.cloud_speech) }
+  }
+
   words(owner) {
     return this.db
       .prepare('SELECT id, en, bn, alias, icon FROM words WHERE owner = ? ORDER BY rowid DESC')
@@ -196,6 +205,10 @@ export class Households {
 
   update(owner, path, data, now) {
     switch (path) {
+      case '/consent':
+        this.db.prepare('UPDATE households SET cloud_text = ?, cloud_speech = ? WHERE id = ?')
+          .run(Number(data.text), Number(data.speech), owner)
+        break
       case '/profile':
         this.db
           .prepare('UPDATE households SET name = ?, goal = ?, mic = ? WHERE id = ?')
@@ -297,6 +310,7 @@ export class Households {
     const words = this.words(id)
     return {
       name: row.name,
+      consent: this.consent(id),
       goal: row.goal,
       pinSet: Boolean(row.pinSet),
       unlocked,

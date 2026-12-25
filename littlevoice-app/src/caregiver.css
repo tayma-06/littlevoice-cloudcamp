@@ -105,7 +105,8 @@
   overflow-wrap: anywhere;
 }
 .cg-item .word-picture,
-.cg-item .word-symbol {
+.cg-item .word-symbol,
+.cg-item .word-sprite {
   display: grid;
   place-items: center;
   max-width: 54px;
