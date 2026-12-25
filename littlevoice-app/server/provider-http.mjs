@@ -19,8 +19,8 @@ export async function providerJson(url, init, { fetchImpl = globalThis.fetch, ti
 }
 
 export async function geminiJson({ model, key, system, parts, schema, maxTokens = 512 }, options) {
-  if (!key || !/^[a-zA-Z0-9._-]+$/.test(model || '')) throw new Error('Provider not configured')
-  const result = await providerJson('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+  if (!key || !/^[a-zA-Z0-9._:-]+$/.test(model || '')) throw new Error('Provider not configured')
+  const result = await providerJson('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
@@ -34,5 +34,26 @@ export async function geminiJson({ model, key, system, parts, schema, maxTokens 
   if (candidate?.finishReason !== 'STOP') throw new Error('Provider output incomplete')
   const content = candidate.content?.parts?.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('')
   if (!content) throw new Error('Provider output missing')
+  return content
+}
+
+export async function grokJson({ model, key, system, user, maxTokens = 512 }, options) {
+  if (!key || !/^[a-zA-Z0-9._-]+$/.test(model || '')) throw new Error('Provider not configured')
+  const result = await providerJson('https://api.x.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      max_tokens: maxTokens,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+      response_format: { type: 'json_object' },
+    }),
+  }, options)
+  const content = result.choices?.[0]?.message?.content
+  if (typeof content !== 'string' || !content.trim()) throw new Error('Provider output missing')
   return content
 }

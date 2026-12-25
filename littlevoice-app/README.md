@@ -6,7 +6,9 @@ A bilingual communication board and practice app for local demonstrations with f
 
 ## Open the app
 
-Use Node.js 24.18 or newer. Windows users can double-click **Start LittleVoice.cmd** to install missing dependencies, build and start. For a clean installation from this directory run
+Use Node.js 24 or newer. On Windows, double-click **Start LittleVoice.cmd** to build the React app and start the Node API plus the local Python AI service. It reuses configured models and stores logs under `.littlevoice\logs\`. If Python dependencies are missing, run `..\ai_service\scripts\setup_windows.ps1` once, then launch again.
+
+For a clean Node installation from this directory run:
 
 ```powershell
 npm.cmd ci
@@ -14,9 +16,9 @@ npm.cmd run build
 npm.cmd start
 ```
 
-Open [LittleVoice](http://127.0.0.1:4173). Keep the terminal open. Rebuild after editing before using `npm start` or running browser tests. Build output is ignored.
+These commands start the Node app only; to connect local transcription, speech, and semantic retrieval, start the Python service in a second terminal with `..\ai_service\scripts\start_ai_service.ps1` before opening [LittleVoice](http://127.0.0.1:4173). Rebuild after editing before using `npm start` or running browser tests. Build output is ignored.
 
-On macOS or Linux use `npm` in place of `npm.cmd`. For live editing run `npm run dev` and visit [the development server](http://127.0.0.1:5173) with the production server stopped. Both modes use the same local API port by default.
+On macOS or Linux use `npm` in place of `npm.cmd` and start the Python AI service separately. For live editing run `npm run dev` and visit [the development server](http://127.0.0.1:5173) with the production server stopped. Set `LITTLEVOICE_API_URL` if the Node API is not on port 4173.
 
 ## Static hosting
 
@@ -32,19 +34,21 @@ The root Netlify and GitHub Pages configurations publish the separate `PUBLIC_SI
 
 ## How speech works
 
-**Speaking.** The browser reads a message when requested. Voice availability depends on the device and installed languages. When a suitable voice is unavailable, use the displayed text. Word buttons and typed input work without microphone access. Caregivers can optionally configure Google Cloud TTS for `bn-IN` or `en-US` in the local Node server; **Caregiver → Settings** shows configured status without claiming a live test.
+**Speaking.** The browser reads a message when requested. The default local setup can use the Edge TTS voice service for `bn-BD` or `en-US`; because that voice service is online, it only receives confirmed message text after a caregiver enables network speech consent. Without consent or when the service is unavailable, the browser's installed voice is used as a fallback. Word buttons and typed input work without microphone access.
 
-**Listening.** A caregiver can optionally enable short, user-initiated browser dictation or cloud recording. Some browsers send dictation audio to their speech service. Recordings stay on this device until someone taps **Send to Gemini**; the local Node server accepts only validated 16 kHz mono WAV when cloud speech consent and microphone permission are enabled, and stores no audio. Provider retention and charges depend on your account. A transcript remains editable before matching.
+**Listening.** A caregiver can enable microphone use; recordings stay on this device until someone taps **Send for transcription**. The default `faster-whisper` provider runs transcription through the local Python service and requires no cloud speech consent. Optional Gemini transcription requires both microphone permission and cloud speech consent. Some browsers also offer browser dictation, which may send audio to the browser provider. The Node server accepts only validated 16 kHz mono WAV and stores no audio. A transcript remains editable before matching.
 
 **Suggestions.** The app matches complete normalized input against the starter vocabulary and this household’s approved phrases and pronunciation examples. It tolerates one letter difference in longer English words. It skips speculative token matches. A suggestion needs explicit confirmation. Declined suggestions and unreviewed attempts cannot update the vocabulary.
 
-**Optional local ranking.** For an already installed Ollama model, set `$env:LITTLEVOICE_MODEL = 'qwen2.5:3b'` in PowerShell before starting the server. Without this variable, matching works entirely by the rules above. To exercise ranking, add a second approved meaning for the same sound. Only an ambiguous shortlist triggers an optional request. The server verifies the shortlist against this household's vocabulary. It contacts only Ollama on loopback. Model output must be a permutation of the supplied IDs. Invalid output or a timeout preserves the original list. Response telemetry records the prompt version, status, estimated token counts and latency. See [the versioned prompt library](server/prompts.mjs).
+**AI-assisted ranking.** The default configuration can use Gemini when a key is configured and the caregiver enables text-ranking consent; an installed Ollama model can instead be selected with `LLM_PROVIDER=ollama` and `LITTLEVOICE_MODEL`. Without an available, consented model, matching still uses the rules above. Only an ambiguous shortlist triggers ranking. The server verifies the result against this household's vocabulary; model output must be a permutation of the supplied IDs. Invalid output or a timeout preserves the original list. Response telemetry records the prompt version, status, estimated token counts and latency. See [the versioned prompt library](server/prompts.mjs).
 
 **Adaptive learning.** Message use, confirmed suggestions, game answers, story choices and routine steps become small bounded events (`tag`, `result`, `level`). A rule-based profiler combines frequency, recency and accuracy into `interests`, `skills`, `difficulty`, `recommendations`, `plan` and `story`. Games then favor high-interest words, adjust the number of choices to the current challenge level, and open stories with the last liked friend and place. **Surprise me** and **Make a smart pick** ask the local API for `/api/generate` without changing saved state. In **Caregiver → Learning**, an adult can see the evidence behind each inferred interest, recurring practice from repeated retries, the daily star goal and choose **Favorite**, **Hide** or **Keep**, or set the challenge level to `auto`, `gentle`, `steady` or `stretch`. Inference uses only fixed IDs from curated themes and approved words; no new child text is stored from this flow.
 
-The optional model from `LITTLEVOICE_MODEL` can also propose story, game, routine and three-step learning plans. Each task has its own versioned prompt in [prompts.mjs](server/prompts.mjs). Requests include the derived profile, recurring mistakes, the caregiver's daily goal, verified examples and a closed set of approved IDs. Structured output is verified by `applyGenerated` or `applyActivityGenerated`; a timeout, connection error or rejected answer falls back to the rule-based profile. Responses include `promptVersion` and `telemetry`. This is a local demonstration of constrained personalization, not an assessment of language development or therapy need.
+The same consented Gemini or selected Ollama model can propose story, game, routine and three-step learning plans. Each task has its own versioned prompt in [prompts.mjs](server/prompts.mjs). Requests include the derived profile, recurring mistakes, the caregiver's daily goal, verified examples and a closed set of approved IDs. Structured output is verified by `applyGenerated` or `applyActivityGenerated`; a timeout, connection error or rejected answer falls back to the rule-based profile. Responses include `promptVersion` and `telemetry`. This is a constrained personalization demo, not an assessment of language development or therapy need.
 
-The local version uses React, TypeScript, Vite, Node HTTP and SQLite because it runs as a static-first app with a small local server and no deployment Python runtime. Audio capture and WAV normalization happen on the device; optional cloud transcription and synthesis are configured from `.env.example` in the local Node server, and ranking and content planning remain local, structured and bounded. It deliberately does not include Whisper/faster-whisper, FFmpeg preprocessing, PostgreSQL/pgvector, sentence-transformer retrieval, a wired FastAPI service, PyTorch/Transformers, RAG, remote accounts or cross-device synchronization. Those would require a separate service and evaluation before any real-child use. None of the speech, ranking or adaptive-learning behavior has been validated on children's speech.
+**Semantic retrieval.** When configured with `EMBEDDING_PROVIDER=sentence-transformers`, ambiguous text can also be compared with the approved vocabulary using multilingual embeddings served by the local Python service. Rule-based retrieval remains available if embeddings are disabled or unavailable.
+
+The local Python service provides faster-whisper transcription, Edge TTS synthesis and sentence-transformer embeddings. Gemini is an optional external model provider; use fictional examples and review caregiver consent and provider terms before enabling it. Model downloads and speech quality vary by machine, network and language. None of the speech, ranking or adaptive-learning behavior has been validated on children's speech.
 
 ## Data and testing
 

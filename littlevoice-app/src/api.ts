@@ -330,7 +330,7 @@ async function browserRequest<T>(path: string, data: object = {}): Promise<T> {
     if (typeof body.text !== 'string' || body.text.length > 100 || !['en', 'bn'].includes(body.language)) throw new Error('Check your words.')
     return interpretation(body.text, [...baseWords, ...state.words], body.language, body.context) as T
   }
-  if (path.startsWith('/speech/')) throw new Error('Cloud speech needs the local Node server. Device speech and pictures remain available.')
+  if (path.startsWith('/speech/') || path === '/ai/status') throw new Error('Speech services need the local Node server. Device speech and pictures remain available.')
   if (path === '/learning/plan') {
     const { learning } = snapshot(stored)
     return {
@@ -414,7 +414,7 @@ async function browserRequest<T>(path: string, data: object = {}): Promise<T> {
   } else if (protectedPaths.has(path)) {
     requireUnlock(stored)
     if (path === '/consent') {
-      throw new Error('Cloud providers require the local Node server. No data was sent.')
+      throw new Error('Provider choices require the local Node server. No data was sent.')
     } else if (path === '/profile') {
       const body = data as { name?: unknown; goal?: unknown; mic?: unknown }
       if (!Number.isInteger(body.goal) || Number(body.goal) < 1 || Number(body.goal) > 10)

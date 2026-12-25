@@ -46,8 +46,8 @@
   min-height: 44px;
 }
 .line-tiles button {
-  background: #f3eeff;
-  color: #493583;
+  background: #e8f1f3;
+  color: var(--ink);
   border: 0;
   text-align: left;
   padding: 8px 12px;
@@ -87,9 +87,9 @@
 .choices button:hover,
 .try-words button:hover,
 .choices button[aria-pressed='true'] {
-  color: #593eb8;
-  background: #ede7fe;
-  border-color: #c7b9ff;
+  color: var(--ink);
+  background: #e3eff2;
+  border-color: #a9cbd3;
 }
 .interpret {
   max-width: 810px;
@@ -112,8 +112,8 @@
 }
 .say-input,
 .ask-form input {
-  background: #faf9fd;
-  border: 2px solid #dedbea;
+  background: #f8fbfc;
+  border: 2px solid var(--line);
   border-radius: 17px;
   padding: 5px;
   flex: 1;
@@ -136,9 +136,9 @@
   width: 46px;
   display: grid;
   place-items: center;
-  color: #5c41b4;
+  color: var(--purple);
   border-radius: 14px;
-  background: #ece5fe;
+  background: #e6f0f3;
 }
 .mic-btn.live {
   background: #ffdbdb;
@@ -169,7 +169,7 @@
 .match-row {
   margin-bottom: 14px;
   border-radius: 20px;
-  background: #f1eefc;
+  background: #edf4f6;
   padding: 15px;
   gap: 16px;
   text-align: left;

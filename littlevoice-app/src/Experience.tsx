@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Heart, Volume2 } from 'lucide-react'
 import type { RecordEvent } from './api'
 import { activities, activityGroups, bookshelf, interestTopics, routines, pair, spriteStyle } from './content.mjs'
 import { baseWords, wordGroups } from './vocabulary.mjs'
@@ -43,6 +44,18 @@ for (const [cat, , ] of wordGroups) {
   wordsByCategory.set(cat, baseWords.filter((w) => w.category === cat).map((w) => ({ ...w, icon: w.id } as Tile)))
 }
 const pickWords = (cat: string, n = 4) => (wordsByCategory.get(cat) || baseWords.map((w) => ({ ...w, icon: w.id } as Tile))).slice(0, n)
+const gameChoices: Record<string, Pair[]> = {
+  juice: [['Strawberry', 'স্ট্রবেরি'], ['Orange', 'কমলা'], ['Banana', 'কলা'], ['Mango', 'আম']],
+  boss: [['Come here', 'এখানে এসো'], ['Jump up', 'লাফ দাও'], ['Turn around', 'ঘুরে দাঁড়াও'], ['Wave hello', 'হাত নাড়ো']],
+  clue: [['Bear', 'ভালুক'], ['Rabbit', 'খরগোশ'], ['Fox', 'শিয়াল'], ['Frog', 'ব্যাঙ']],
+  listen: [['Bell', 'ঘণ্টা'], ['Bird', 'পাখি'], ['Rain', 'বৃষ্টি'], ['Drum', 'ঢোল']],
+  match: [['Sun', 'সূর্য'], ['Moon', 'চাঁদ'], ['Cloud', 'মেঘ'], ['Star', 'তারা']],
+}
+const swaras: Pair[] = [
+  ['Sa', 'সা'], ['Re', 'রে'], ['Ga', 'গা'], ['Ma', 'মা'],
+  ['Pa', 'পা'], ['Dha', 'ধা'], ['Ni', 'নি'], ['Sa', 'সা'],
+]
+const swaraFrequencies = [262, 294, 330, 349, 392, 440, 494, 523]
 const loadPrefs = () => {
   try {
     return JSON.parse(localStorage.getItem('lv-lab-prefs') || '{"favorites":[],"later":[]}')
@@ -61,12 +74,16 @@ function PlayRunner({
   lang,
   speak,
   onDone,
+  favorite,
+  onFavorite,
   onChoice,
 }: {
   activity: Activity
   lang: Lang
   speak: (text: string, lang: Lang) => void
   onDone: () => void
+  favorite: boolean
+  onFavorite: () => void
   onChoice?: (tag: 'animals' | 'nature' | 'games') => void
 }) {
   const [round, setRound] = useState(0)
@@ -74,6 +91,8 @@ function PlayRunner({
   const [feedback, setFeedback] = useState<Pair | null>(null)
   const [notes, setNotes] = useState<number[]>([])
   const [done, setDone] = useState(false)
+  const [moves, setMoves] = useState(0)
+  const [position, setPosition] = useState({ x: 0, y: 0 })
   const audio = useRef<AudioContext | null>(null)
   const tone = (hz: number) => {
     try {
@@ -93,6 +112,7 @@ function PlayRunner({
   }
   useEffect(() => {
     if (activity.type === 'pretend' && activity.choices) setChoices(activity.choices.slice(0, 4))
+    else if (gameChoices[activity.type]) setChoices(gameChoices[activity.type])
     else setChoices(pickWords(activity.tag.includes(1) ? 'food' : activity.tag.includes(3) ? 'animals' : 'things', 4).map((w) => [title(w, 'en'), title(w, 'bn')] as Pair))
   }, [activity])
   const finish = () => {
@@ -104,36 +124,66 @@ function PlayRunner({
     onChoice?.(activity.tag.includes(3) ? 'animals' : activity.tag.includes(4) ? 'nature' : 'games')
     setFeedback(['Great! ' + t(value, 'en'), 'বাহ! ' + t(value, 'bn')])
     if (round + 1 >= 4) finish()
-    else setRound(round + 1)
+    else setRound((current) => current + 1)
   }
-  const noteSequence = [523, 659, 784, 1046]
   return (
-    <section className="play-runner panel">
-      <h2><T value={activity.name} lang={lang} /></h2>
-      <p><T value={activity.hint} lang={lang} /></p>
+    <section className={'play-runner game-' + activity.type}>
+      <header className="game-header">
+        <Art sprite={activity.sprite} className="game-badge" />
+        <h2><T value={activity.name} lang={lang} /></h2>
+        <div className="game-header-actions">
+          <button
+            className="game-icon-button"
+            aria-label={t(['Favorite', 'পছন্দ'], lang)}
+            aria-pressed={favorite}
+            onClick={onFavorite}
+          >
+            <Heart size={21} fill={favorite ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            className="game-icon-button"
+            aria-label={t(['Hear game instructions', 'খেলার নির্দেশনা শোনো'], lang)}
+            onClick={() => speak(t(activity.hint, lang), lang)}
+          >
+            <Volume2 size={21} />
+          </button>
+        </div>
+      </header>
+      <p className="game-hint"><T value={activity.hint} lang={lang} /></p>
       {done ? (
         <div className="act-finish" role="status">
           <h3>{t(['You earned a star!', 'তুমি একটি তারা পেলে!'], lang)}</h3>
-          <button className="primary" onClick={() => { setRound(0); setFeedback(null); setDone(false) }}>
+          <button className="primary" onClick={() => {
+            setRound(0)
+            setFeedback(null)
+            setNotes([])
+            setMoves(0)
+            setPosition({ x: 0, y: 0 })
+            setDone(false)
+          }}>
             {t(['Play again', 'আবার খেলো'], lang)}
           </button>
           <a href="#play">{t(['All games', 'সব খেলা'], lang)}</a>
         </div>
       ) : activity.type === 'music' ? (
-        <div className="melody">
+        <div className="game-stage melody">
           <p>{t(['Tap notes to make a tune, then replay.', 'সুর বানাতে নোট চাপো, তারপর শোনো।'], lang)}</p>
+          <span className="melody-note-mark" aria-hidden="true">♫</span>
           <div className="melody-keys">
-            {noteSequence.map((hz, i) => (
-              <button key={hz} onClick={() => { tone(hz); setNotes([...notes, i]) }}>
-                {['Do', 'Re', 'Mi', 'Sol'][i]}
+            {swaras.map((swar, i) => (
+              <button key={i} aria-label={t(swar, lang)} onClick={() => { tone(swaraFrequencies[i]); setNotes((current) => [...current, i]) }}>
+                {t(swar, lang)}
               </button>
             ))}
+          </div>
+          <div className="melody-sequence" aria-label={t(['Your notes', 'তোমার সুর'], lang)}>
+            {notes.slice(-8).map((note, i) => <span key={i} className={'note note-' + note} />)}
           </div>
           <div className="act-actions">
             <button
               className="primary"
               onClick={() => {
-                notes.slice(0, 8).forEach((n, i) => setTimeout(() => tone(noteSequence[n]), i * 320))
+                notes.slice(-8).forEach((n, i) => setTimeout(() => tone(swaraFrequencies[n]), i * 320))
                 speak(t(activity.name, lang), lang)
                 finish()
               }}
@@ -144,23 +194,59 @@ function PlayRunner({
           </div>
         </div>
       ) : activity.type === 'kite' || activity.type === 'rocket' ? (
-        <div className="steer">
+        <div className={'game-stage steer-stage ' + (activity.type === 'kite' ? 'kite-stage' : 'rocket-stage')}>
+          <div className="sky-board">
+            <span className="sky-sun" aria-hidden="true">☀️</span>
+            <span className="sky-cloud cloud-one" aria-hidden="true">☁️</span>
+            <span className="sky-cloud cloud-two" aria-hidden="true">☁️</span>
+            <span
+              className="sky-player"
+              aria-hidden="true"
+              style={{ transform: `translate(${position.x * 46}px, ${position.y * -22}px)` }}
+            >
+              {activity.type === 'kite' ? '🪁' : '🚀'}
+            </span>
+            <span className="sky-destination" aria-hidden="true">⭐</span>
+          </div>
           <p>{t(['Choose a direction to steer through the sky.', 'আকাশে পথ দেখাতে দিক বেছে নাও।'], lang)}</p>
           <div className="steer-pad">
             {([['Left', 'বাঁয়ে'], ['Up', 'উপরে'], ['Right', 'ডানে']] as Pair[]).map((dir) => (
-              <button key={dir[0]} className="primary" onClick={() => answer(dir)}><T value={dir} lang={lang} /></button>
+              <button key={dir[0]} className="direction-button" onClick={() => {
+                setMoves((current) => current + 1)
+                setPosition((current) => ({
+                  x: Math.max(-2, Math.min(2, current.x + (dir[0] === 'Left' ? -1 : dir[0] === 'Right' ? 1 : 0))),
+                  y: Math.max(-2, Math.min(2, current.y + (dir[0] === 'Up' ? 1 : 0))),
+                }))
+                answer(dir)
+              }}>
+                <span aria-hidden="true">{dir[0] === 'Left' ? '←' : dir[0] === 'Up' ? '↑' : '→'}</span>
+                <T value={dir} lang={lang} />
+              </button>
             ))}
           </div>
+          <p className="move-count" aria-live="polite">
+            {t(['Moves: ', 'চাল: '], lang)}{moves.toLocaleString(lang)} / {t(['4', '৪'], lang)}
+          </p>
         </div>
       ) : (
-        <div className="act-choices">
+        <div className={'game-stage choice-stage stage-' + activity.type}>
           <div className="act-step">
-            <h3>{t(['Round ' + (round + 1) + ' of 4', 'পালা ' + (round + 1) + ' / ৪'], lang)}</h3>
-            <p>{t(activity.hint, lang)}</p>
+            <h3>
+              {t(
+                ['Round ' + (round + 1).toLocaleString('en') + ' of 4', 'পালা ' + (round + 1).toLocaleString('bn') + ' / ৪'],
+                lang,
+              )}
+            </h3>
           </div>
-          <div className="play-options">
-            {choices.slice(0, 4).map((choice) => (
-              <button key={choice[0]} onClick={() => answer(choice)}>
+          <div className="game-choice-grid">
+            {choices.slice(0, 4).map((choice, index) => (
+              <button key={choice[0]} className={'game-choice choice-' + index} onClick={() => answer(choice)}>
+                <span className="game-choice-art" aria-hidden="true">
+                  {activity.type === 'juice' ? ['🍓', '🍊', '🍌', '🥭'][index] :
+                    activity.type === 'boss' ? ['👋', '🦘', '🔄', '🙌'][index] :
+                      activity.type === 'clue' ? ['🐻', '🐰', '🦊', '🐸'][index] :
+                        activity.type === 'match' ? ['☀️', '🌙', '☁️', '⭐'][index] : ['🔔', '🐦', '🌧️', '🥁'][index]}
+                </span>
                 <T value={choice} lang={lang} />
               </button>
             ))}
@@ -225,8 +311,14 @@ function FilmCinema({ book, lang, speak, onDone }: { book: Book; lang: Lang; spe
   const [voice, setVoice] = useState(false)
   const [muted, setMuted] = useState(true)
   const [paused, setPaused] = useState(true)
-  const [stamp, setStamp] = useState('0:00 / 2:00')
+  const [elapsed, setElapsed] = useState(0)
   const [ended, setEnded] = useState(false)
+  const localNumber = (value: number) => value.toLocaleString(lang, { useGrouping: false })
+  const formatTime = (seconds: number) => {
+    const wholeSeconds = Math.floor(seconds % 60)
+    return `${localNumber(Math.floor(seconds / 60))}:${wholeSeconds < 10 ? '0' : ''}${localNumber(wholeSeconds)}`
+  }
+  const stamp = `${formatTime(elapsed)} / ${formatTime(120)}`
   const stops = book.stops || [15, 45, 75, 95]
   const stopBeats = stops.map((s) => Math.floor(s / 5))
   useEffect(() => {
@@ -236,7 +328,7 @@ function FilmCinema({ book, lang, speak, onDone }: { book: Book; lang: Lang; spe
     const v = video.current
     if (!v) return
     const sec = v.currentTime
-    setStamp(Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0') + ' / 2:00')
+    setElapsed(sec)
     const beat = Math.min((book.beats?.length || 1) - 1, Math.floor(sec / 5))
     const line = book.beats?.[beat]
     if (line) {
@@ -268,7 +360,7 @@ function FilmCinema({ book, lang, speak, onDone }: { book: Book; lang: Lang; spe
           onTimeUpdate={onTime}
           onPause={() => setPaused(true)}
           onPlay={() => setPaused(false)}
-          onEnded={() => { setEnded(true); onDone() }}
+          onEnded={() => { setElapsed(120); setEnded(true); onDone() }}
         />
         <p className="dialogue" aria-live="polite"><T value={caption} lang={lang} /></p>
         {stop >= 0 && book.prompts?.[stop] && (
@@ -297,10 +389,15 @@ function FilmCinema({ book, lang, speak, onDone }: { book: Book; lang: Lang; spe
         >
           {paused ? t(['▶ Start story', '▶ গল্প শুরু'], lang) : t(['Ⅱ Pause', 'Ⅱ থামাও'], lang)}
         </button>
-        <progress max={120} value={Math.min(120, Number(stamp.split(':')[0]) * 60 + Number(stamp.split(':')[1].split(' ')[0]))} />
+        <progress
+          aria-label={t(['Story progress', 'গল্পের অগ্রগতি'], lang)}
+          aria-valuetext={stamp}
+          max={120}
+          value={Math.min(120, elapsed)}
+        />
         <span>{stamp}</span>
         <button onClick={() => { setMuted(!muted); setVoice(!voice) }}>{t(['Voice', 'কণ্ঠ'], lang)} {voice ? '✓' : '+'}</button>
-        <button onClick={() => { video.current?.pause(); if (video.current) video.current.currentTime = 0; setAnswers([]); setStop(-1); setEnded(false); setPaused(true) }}>
+        <button onClick={() => { video.current?.pause(); if (video.current) video.current.currentTime = 0; setElapsed(0); setAnswers([]); setStop(-1); setEnded(false); setPaused(true) }}>
           {t(['↻ Restart', '↻ আবার'], lang)}
         </button>
       </div>
@@ -368,6 +465,7 @@ export function Experience({ route, lang, name, words, speak, record }: Props) {
     adventure: ['Everyday Adventures', 'রোজকার অভিযান'] as Pair,
   }[page]
   if (!heading) return null
+  const gameActivities = activities.filter((activity) => activity.sprite[0] !== 'pages')
   const content = () => {
     if (page === 'play') {
       if (segment) {
@@ -377,17 +475,20 @@ export function Experience({ route, lang, name, words, speak, record }: Props) {
             <>
               <button className="link-btn" onClick={() => location.hash = '#play'}>← {t(['All games', 'সব খেলা'], lang)}</button>
               <PlayRunner
+                key={activity.id}
                 activity={activity as Activity}
                 lang={lang}
                 speak={speak}
                 onDone={() => record('play')}
+                favorite={prefs.favorites.includes(activity.id)}
+                onFavorite={() => toggle('favorites', activity.id)}
                 onChoice={(tag) => record('choice', undefined, { tag })}
               />
             </>
           )
         }
       }
-      const shown = activities.filter((a) =>
+      const shown = gameActivities.filter((a) =>
         (group === 'all' || a.group === group) &&
         (!prefs.later.includes(a.id)) &&
         (!interest || a.tag.includes(interestTopics.findIndex(([id]) => id === interest))),
@@ -396,7 +497,7 @@ export function Experience({ route, lang, name, words, speak, record }: Props) {
         <>
           <p>{t(['Choose a game. Favorite the ones you love, or set one aside for now.', 'খেলা বেছে নাও। পছন্দের খেলা রাখো, অথবা এখনের জন্য সরিয়ে দাও।'], lang)}</p>
           <div className="chip-row">
-            {[['all', 'All', 'সব'], ...activityGroups].map(([id, en, bn]) => (
+            {[['all', 'All', 'সব'], ...activityGroups.filter(([id]) => id !== 'pretend')].map(([id, en, bn]) => (
               <button key={id} aria-pressed={group === id} onClick={() => setGroup(id)}>{t([en, bn] as Pair, lang)}</button>
             ))}
           </div>
@@ -407,17 +508,31 @@ export function Experience({ route, lang, name, words, speak, record }: Props) {
           </div>
           <div className="registry-grid">
             {shown.map((activity) => (
-              <article key={activity.id} className="registry-card">
-                <a href={'#play/' + activity.id}>
-                  <Art sprite={activity.sprite as [string, number, number]} />
-                  <h2><T value={activity.name as Pair} lang={lang} /></h2>
-                  <p><T value={activity.hint as Pair} lang={lang} /></p>
+              <article key={activity.id} className="registry-card game-card">
+                <a className="game-card-link" href={'#play/' + activity.id}>
+                  <Art sprite={activity.sprite as [string, number, number]} className="game-card-art" />
+                  <div className="game-card-copy">
+                    <h2><T value={activity.name as Pair} lang={lang} /></h2>
+                    <p><T value={activity.hint as Pair} lang={lang} /></p>
+                  </div>
                 </a>
                 <div className="card-prefs">
-                  <button aria-pressed={prefs.favorites.includes(activity.id)} onClick={() => toggle('favorites', activity.id)}>
-                    {prefs.favorites.includes(activity.id) ? '♥' : '♡'} {t(['Favorite', 'পছন্দ'], lang)}
+                  <button
+                    className="card-favorite"
+                    aria-label={t(['Favorite', 'পছন্দ'], lang)}
+                    aria-pressed={prefs.favorites.includes(activity.id)}
+                    title={t(['Favorite', 'পছন্দ'], lang)}
+                    onClick={() => toggle('favorites', activity.id)}
+                  >
+                    <Heart size={20} fill={prefs.favorites.includes(activity.id) ? 'currentColor' : 'none'} />
                   </button>
-                  <button aria-pressed={prefs.later.includes(activity.id)} onClick={() => toggle('later', activity.id)}>
+                  <button
+                    className="card-later"
+                    aria-label={t(['Not now', 'এখন নয়'], lang)}
+                    title={t(['Not now', 'এখন নয়'], lang)}
+                    aria-pressed={prefs.later.includes(activity.id)}
+                    onClick={() => toggle('later', activity.id)}
+                  >
                     {t(['Not now', 'এখন নয়'], lang)}
                   </button>
                 </div>
@@ -492,7 +607,7 @@ export function Experience({ route, lang, name, words, speak, record }: Props) {
     )
   }
   return (
-    <div className="experience" data-name={name}>
+    <div className={'experience ' + (page === 'play' ? 'play-experience' : '')} data-name={name}>
       <div className="page-heading">
         <button className="back" onClick={() => location.hash = '#home'} aria-label={t(['Back to Home', 'হোমে ফিরে যাও'], lang)}>←</button>
         <h1><T value={heading} lang={lang} /></h1>

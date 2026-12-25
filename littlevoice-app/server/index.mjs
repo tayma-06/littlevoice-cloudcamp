@@ -1,8 +1,9 @@
 import { interpretation, retrieve } from '../src/interpret.mjs'
 import { baseWords } from '../src/vocabulary.mjs'
-import { speechCapabilities, transcribe, synthesize } from './speech.mjs'
+import { speechCapabilities, transcribe, synthesize, speechRuntime } from './speech.mjs'
+import { aiHealth } from './ai-service.mjs'
 import { createServer } from 'node:http'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +12,7 @@ import { rank } from './rank.mjs'
 import { personalize } from './personalize.mjs'
 import { generateActivity } from './generate.mjs'
 import { Households } from './store.mjs'
+import { semanticRanks } from './retrieval.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const maxBytes = 16 * 1024
@@ -148,6 +150,7 @@ export function createApp({
   generator = generateActivity,
   transcriber = transcribe,
   synthesizer = synthesize,
+  ai = { health: aiHealth, semanticRanks },
 } = {}) {
   if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 })
   const db = new Households(databasePath)
@@ -170,7 +173,7 @@ export function createApp({
     const url = req.url.split('?')[0]
     if (!url.startsWith('/api/')) return servePage(req, res, distDir, url)
     const path = url.substring(4)
-    const reading = path === '/state' || path === '/learning/plan' || path === '/speech/status'
+    const reading = path === '/state' || path === '/learning/plan' || path === '/speech/status' || path === '/ai/status'
     if (req.method !== (reading ? 'GET' : 'POST')) throw new RequestError('Method not allowed.', 405)
     const data = reading ? {} : validate(path, await readJson(req, path === '/speech/transcribe' ? 4 * 1024 * 1024 + 1024 : maxBytes))
     const time = now()
@@ -179,25 +182,49 @@ export function createApp({
     if (path === '/speech/status') {
       const session = db.session(home, access, time, false)
       if (!session.unlocked) throw new RequestError('Unlock caregiver access first.', 403)
-      return send(res, 200, { ...speechCapabilities(), consent: db.consent(session.id) })
+      return send(res, 200, { ...(await speechRuntime(process.env)), consent: db.consent(session.id) })
+    }
+    if (path === '/ai/status') {
+      const session = db.session(home, access, time, false)
+      if (!session.unlocked) throw new RequestError('Unlock caregiver access first.', 403)
+      const localAi = await ai.health({ env: process.env }).catch(() => ({ ok: false }))
+      return send(res, 200, { speech: await speechRuntime(process.env), localAi, noPaidApis: process.env.LITTLEVOICE_NO_PAID_APIS === '1', storage: {
+        db: databasePath,
+        aiModelsDir: process.env.LITTLEVOICE_AI_MODELS_DIR || null,
+        aiCacheDir: process.env.LITTLEVOICE_AI_CACHE_DIR || null,
+        aiMediaDir: process.env.LITTLEVOICE_AI_MEDIA_DIR || null,
+      } })
     }
     if (path === '/speech/transcribe' || path === '/speech/synthesize') {
       const session = db.session(home, access, time, false)
       const state = db.snapshot(session, time)
-      if (!state.consent.speech || (path.endsWith('transcribe') && !state.mic))
-        throw new RequestError('A caregiver must enable cloud speech and microphone use first.', 403)
+      const caps = speechCapabilities(process.env)
+      const isLocalStt = path.endsWith('transcribe') && caps.stt.provider === 'faster-whisper'
+      const needsSpeechConsent = path.endsWith('synthesize') ? true : !isLocalStt
+      if ((needsSpeechConsent && !state.consent.speech) || (path.endsWith('transcribe') && !state.mic))
+        throw new RequestError(path.endsWith('transcribe') ? 'A caregiver must enable microphone use (and speech consent for cloud STT) first.' : 'A caregiver must enable speech voice service first.', 403)
       const release = limitProvider(session.id, time)
       try {
         const result = await (path.endsWith('transcribe') ? transcriber(data) : synthesizer(data))
         // Discard output if the household was reset or consent was revoked in flight.
-        if (!db.consent(session.id).speech) throw new RequestError('Cloud speech is disabled.', 403)
+        const currentConsent = db.consent(session.id)
+        if (path.endsWith('synthesize') && !currentConsent.speech) throw new RequestError('Speech service is disabled.', 403)
+        if (path.endsWith('transcribe') && !isLocalStt && !currentConsent.speech) throw new RequestError('Cloud speech is disabled.', 403)
         return send(res, 200, result)
       } finally { release() }
     }
     if (path === '/interpret') {
       const session = db.session(home, access, time, false)
       const words = [...baseWords, ...db.words(session.id)]
-      const candidates = retrieve(data.text, words, data.context)
+      let candidates = retrieve(data.text, words, data.context)
+      let semantic = { status: 'skipped' }
+      if (candidates.length < 3) {
+        semantic = await ai.semanticRanks(data.text, words, data.context, { env: process.env }).catch((e) => ({ status: 'error', error: e?.message || 'error' }))
+        if (semantic.ids?.length) {
+          const merged = [...new Set([...candidates.map(w => w.id), ...semantic.ids])]
+          candidates = merged.map(id => words.find(w => w.id === id)).filter(Boolean).slice(0, 5)
+        }
+      }
       let ranked
       if (candidates.length > 1) {
         const release = limitProvider(session.id, time)
@@ -210,6 +237,7 @@ export function createApp({
       return send(res, 200, {
         ...result,
         fallback: candidates.length > 1 && !ranked?.model ? ranked?.telemetry?.status || 'disabled' : null,
+        retrieval: { semantic: semantic.status || 'skipped' },
       })
     }
     if (path === '/rank') {
@@ -226,16 +254,17 @@ export function createApp({
         return { session, state: db.snapshot(session, time) }
       })
       setCookies(res, planned.session)
+      const allowCloud = db.consent(planned.session.id).text
       return send(
         res,
         200,
         path === '/learning/plan'
-          ? await personalizer(planned.state.learning, planned.state.words, { goal: planned.state.goal })
+          ? await personalizer(planned.state.learning, planned.state.words, { goal: planned.state.goal, allowCloud })
           : await generator(data.task, {
               learning: planned.state.learning,
               words: [...planned.state.words],
               goal: planned.state.goal,
-            }),
+            }, { allowCloud }),
       )
     }
 
@@ -282,7 +311,29 @@ export function createApp({
   return server
 }
 
+function loadEnvFile(path) {
+  if (!existsSync(path)) return
+  const text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '')
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trimStart().startsWith('#')) continue
+    const index = line.indexOf('=')
+    if (index < 1) continue
+    const key = line.slice(0, index).trim()
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || process.env[key] !== undefined) continue
+    let value = line.slice(index + 1).trim()
+    if (/^(['"]).*\1$/.test(value)) value = value.slice(1, -1)
+    process.env[key] = value
+  }
+}
+
 if (import.meta.main) {
+  loadEnvFile(resolve(root, '../.env'))
+  loadEnvFile(resolve(root, '.env'))
+  for (const key of ['LITTLEVOICE_AI_MODELS_DIR', 'LITTLEVOICE_AI_CACHE_DIR', 'LITTLEVOICE_AI_MEDIA_DIR', 'LITTLEVOICE_AI_VENV']) {
+    const value = process.env[key]
+    const drive = /^[A-Za-z]:[\\/]/.test(value || '')
+    if (value && !drive) console.warn(`Warning: ${key} is not an absolute drive path.`)
+  }
   const server = createApp()
   server.listen(Number(process.env.PORT ?? 4173), '127.0.0.1', () => {
     console.log(`LittleVoice running at http://127.0.0.1:${server.address().port}`)

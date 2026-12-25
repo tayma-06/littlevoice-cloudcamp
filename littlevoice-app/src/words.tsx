@@ -17,9 +17,14 @@ export const tiles = (custom: Word[]): Tile[] => [
 export function title(w: Tile, lang: Lang) {
   return w.title?.[lang === 'bn' ? 1 : 0] || w[lang] || w.en
 }
-const images = new Map(baseWords.slice(0, 20).map((w, i) => [w.icon, (i < 8 ? '/' : '/word-') + w.icon + '.webp']))
-images.set('heart', '/word-love.webp')
-images.set('toy', '/word-play.webp')
+const legacySprites: Record<string, string> = {
+  food: 'rice',
+  book: 'book_object',
+  thanks: 'thank_you',
+  heart: 'love',
+  toy: 'play',
+}
+const conceptsById = new Map(allConcepts.map(word => [word.id, word]))
 const symbols = {
   star: Star,
   drink: Waves,
@@ -30,9 +35,7 @@ const symbols = {
   chat: MessageCircle,
 }
 export function Picture({ icon }: { icon: string }) {
-  if (images.has(icon))
-    return <img className="word-picture" src={images.get(icon)} alt="" draggable={false} />
-  const concept = allConcepts.find(word => word.id === icon)
+  const concept = conceptsById.get(icon) || conceptsById.get(legacySprites[icon] || '')
   if (concept) {
     const { sheet, col, row } = concept.sprite
     const isGames = sheet === 'games'

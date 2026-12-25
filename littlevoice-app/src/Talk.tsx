@@ -151,7 +151,6 @@ export function Understand({
   const [matches, setMatches] = useState<Tile[]>([])
   const [phase, setPhase] = useState<'idle' | 'search' | 'suggest' | 'done' | 'review' | 'saved' | 'repair' | 'preview'>('idle')
   const [note, setNote] = useState('')
-  const listening = false
   const [repairGroup, setRepairGroup] = useState('needs')
   const [context, setContext] = useState('none')
   const [model, setModel] = useState(false)
@@ -258,16 +257,12 @@ export function Understand({
               ref={input}
               maxLength={100}
               value={text}
-              readOnly={listening}
-              placeholder={
-                listening ? t('Listening…', 'শুনছি…') : t('Type what it sounds like…', 'যেমন শোনায় তেমন লেখো…')
-              }
+              placeholder={t('Type what it sounds like…', 'যেমন শোনায় তেমন লেখো…')}
               aria-label={t('Your words', 'তোমার কথা')}
               onChange={(e) => edit(e.target.value)}
             />
-
           </div>
-          <button className="primary" disabled={!text.trim() || listening || phase === 'search'}>
+          <button className="primary" disabled={!text.trim() || phase === 'search'}>
             {phase === 'search' ? t('Looking…', 'খুঁজছি…') : t('Find what I mean', 'আমার কথা বোঝো')}
             <CornerDownLeft size={20} />
           </button>
@@ -278,7 +273,7 @@ export function Understand({
           </select>
         </label>
         <AudioInput lang={lang} enabled={mic} cloud={cloud} active={active} onTranscript={edit} />
-        {phase === 'idle' && !listening && (
+        {phase === 'idle' && (
           <div className="try-words">
             <span>{t('Try', 'চেষ্টা করো')}</span>
             {[t('i wan wawa', 'পা নি'), t('help me', 'সাহায্য করো'), t('go home', 'বাড়ি যাব')].map((s) => (

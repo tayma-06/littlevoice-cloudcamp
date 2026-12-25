@@ -5,14 +5,10 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
-  ChevronRight,
   Globe2,
-  Grid2X2,
-  House,
-  MessageCircleMore,
-  Sparkles,
+  Plus,
+  Settings,
   Star,
-  UserRound,
   Volume2,
   X,
 } from 'lucide-react'
@@ -45,10 +41,31 @@ const activities = [
 ] as const
 const starKinds = new Set<Usage['kind']>(['talk', 'play', 'story', 'adventure', 'confirmed'])
 const sections = [
-  ['home', 'Home', 'হোম', House],
-  ['words', 'My words', 'আমার শব্দ', Grid2X2],
-  ['stars', 'My stars', 'আমার তারা', Star],
-  ['caregiver', 'Caregiver', 'অভিভাবক', UserRound],
+  ['home', 'Home', 'হোম'],
+  ['words', 'My words', 'আমার শব্দ'],
+  ['stars', 'My stars', 'আমার তারা'],
+  ['caregiver', 'Caregiver', 'অভিভাবক'],
+  ['listen', 'Listen', 'শোনো'],
+] as const
+const appNavigation = [
+  ['home', 'Home', 'হোম', 'home'],
+  ['words', 'My Words', 'আমার শব্দ', 'words'],
+  ['talk', 'Understand Me', 'আমাকে বোঝো', 'talk'],
+  ['play', 'Play Lab', 'খেলার ঘর', 'play'],
+  ['story', 'Stories', 'গল্প', 'story'],
+  ['stars', 'My Day', 'আমার দিন', 'adventure'],
+  ['listen', 'Listen', 'শোনো', 'listen'],
+] as const
+const pageHeadings = [
+  ['home', 'Home', 'হোম'],
+  ['words', 'My words', 'আমার শব্দ'],
+  ['stars', 'My stars', 'আমার তারা'],
+  ['caregiver', 'Caregiver', 'অভিভাবক'],
+  ['listen', 'Listen', 'শোনো'],
+  ['talk', 'Understand Me', 'আমাকে বোঝো'],
+  ['play', 'Play Lab', 'খেলার ঘর'],
+  ['story', 'Storytime', 'গল্পের আসর'],
+  ['adventure', 'Everyday Adventures', 'রোজকার অভিযান'],
 ] as const
 type Page = string
 function hashValue(): string {
@@ -56,10 +73,34 @@ function hashValue(): string {
 }
 function pageFromHash(): Page {
   const value = hashValue().split('/')[0]
-  return [...sections, ...activities].find((row) => row[0] === value)?.[0] || value || 'home'
+  return [...sections, ...activities].find((row) => row[0] === value)?.[0] || value || 'welcome'
 }
 function StarIcon({ size = 22 }: { size?: number }) {
   return <Star size={size} fill="#ffcc48" color="#efa91e" aria-hidden="true" />
+}
+function SpriteArt({
+  sheet,
+  col,
+  row,
+  className = '',
+}: {
+  sheet: string
+  col: number
+  row: number
+  className?: string
+}) {
+  const isGames = sheet === 'games'
+  return (
+    <span
+      className={'sprite-art ' + className}
+      aria-hidden="true"
+      style={{
+        backgroundImage: `url(/${sheet}.png)`,
+        backgroundSize: isGames ? '300% 200%' : '300% 300%',
+        backgroundPosition: `${col * 50}% ${row * (isGames ? 100 : 50)}%`,
+      }}
+    />
+  )
 }
 function Language({ lang, choose }: { lang: Lang; choose: (value: Lang) => void }) {
   const [open, setOpen] = useState(false)
@@ -174,6 +215,49 @@ function QuickDialog({
   )
 }
 
+function HowDialog({ lang, dismiss }: { lang: Lang; dismiss: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return (
+    <dialog
+      className="how-dialog"
+      aria-labelledby="how-title"
+      ref={ref}
+      onCancel={dismiss}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dismiss()
+      }}
+    >
+      <div className="how-content">
+        <button className="close" aria-label={t('Close', 'বন্ধ করো')} onClick={dismiss}>
+          <X />
+        </button>
+        <h2 id="how-title">{t('How it Works', 'এটি যেভাবে কাজ করে')}</h2>
+        <p>{t('A little practice, led by the child.', 'শিশুর নেতৃত্বে একটু অনুশীলন।')}</p>
+        <ol>
+          <li>
+            <strong>{t('Choose a picture', 'একটি ছবি বেছে নাও')}</strong>
+            <span>{t('Find a word or message that feels right.', 'মনের মতো একটি শব্দ বা বার্তা খুঁজে নাও।')}</span>
+          </li>
+          <li>
+            <strong>{t('Play and practice', 'খেলো ও অনুশীলন করো')}</strong>
+            <span>{t('Try games, stories, and everyday routines together.', 'একসাথে খেলা, গল্প ও রোজকার কাজ অনুশীলন করো।')}</span>
+          </li>
+          <li>
+            <strong>{t('Let your voice be heard', 'নিজের কথা শোনাও')}</strong>
+            <span>{t('Build a message and choose when to say it aloud.', 'একটি বার্তা বানাও, আর কখন তা বলবে নিজেই বেছে নাও।')}</span>
+          </li>
+        </ol>
+      </div>
+    </dialog>
+  )
+}
+
 function App() {
   const [hash, setHash] = useState(hashValue)
   const [page, setPage] = useState<Page>(pageFromHash)
@@ -183,6 +267,7 @@ function App() {
   const [toast, setToast] = useState('')
   const [quick, setQuick] = useState<Tile>()
   const [initial, setInitial] = useState<Tile>()
+  const [how, setHow] = useState(false)
   const [calm, setCalm] = useState(() => localRead('lv-calm') === 'yes')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useRef(Promise.resolve<unknown>(null))
@@ -247,7 +332,9 @@ function App() {
     }
   }, [state, page, post])
   useEffect(() => { configureSpeech(Boolean(state?.consent?.speech)) }, [state?.consent?.speech])
-  const heading = [...sections, ...activities].find((s) => s[0] === page) || ['', 'LittleVoice', 'লিটলভয়েস']
+  const heading =
+    pageHeadings.find((row) => row[0] === page) ||
+    (page === 'welcome' ? ['welcome', 'Welcome', 'স্বাগতম'] : ['', 'LittleVoice', 'লিটলভয়েস'])
   useEffect(() => {
     document.documentElement.lang = lang
     document.title = t(heading[1], heading[2]) + ' · LittleVoice'
@@ -304,6 +391,9 @@ function App() {
     const w = words.find((w) => w.id === id)
     return w ? title(w, lang) : t('Removed word', 'মুছে ফেলা শব্দ')
   }
+  const dashboardWords = ['water', 'food', 'play', 'more']
+    .map((id) => words.find((word) => word.id === id))
+    .filter((word): word is Tile => Boolean(word))
   return (
     <>
       <a
@@ -316,42 +406,141 @@ function App() {
       >
         {t('Skip to content', 'মূল অংশে যাও')}
       </a>
-      <header className="app-header">
-        <div className="shell topbar">
-          <a className="brand" href="#home" aria-label="LittleVoice">
-            <Wordmark />
-          </a>
-          <nav aria-label={t('Main', 'মূল মেনু')}>
-            {sections.slice(0, 3).map(([id, en, bn, Icon]) => (
-              <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
-                <Icon size={21} />
-                {t(en, bn)}
-              </a>
-            ))}
-          </nav>
-          <div className="tools">
-            <Language
-              lang={lang}
-              choose={(l) => {
-                stopSpeech()
-                localSave('lv-lang', l)
-                setLang(l)
-              }}
-            />
-            <a
-              className="parent-btn"
-              href="#caregiver"
-              aria-current={page === 'caregiver' ? 'page' : undefined}
-              aria-label={t('Caregiver', 'অভিভাবক')}
-            >
-              <UserRound size={20} />
-              <span>{t('Caregiver', 'অভিভাবক')}</span>
+      {page !== 'welcome' && (
+        <header className="app-header">
+          <div className="shell topbar">
+            <a className="brand" href="#home" aria-label="LittleVoice">
+              <Wordmark />
             </a>
+            <a
+              className="stars-pill"
+              href="#stars"
+              aria-label={t('My stars', 'আমার তারা')}
+            >
+              <StarIcon size={19} />
+              <span className="stars-count">{count(today.length)}</span>
+              <span className="stars-label">{t('My Stars', 'আমার তারা')}</span>
+            </a>
+            <div className="tools">
+              <Language
+                lang={lang}
+                choose={(l) => {
+                  stopSpeech()
+                  localSave('lv-lang', l)
+                  setLang(l)
+                }}
+              />
+              <a
+                className="parent-btn"
+                href="#caregiver"
+                aria-current={page === 'caregiver' ? 'page' : undefined}
+                aria-label={t('Caregiver', 'অভিভাবক')}
+              >
+                <Settings size={19} />
+                <span>{t('Caregiver', 'অভিভাবক')}</span>
+              </a>
+            </div>
           </div>
-        </div>
-      </header>
-      <main className="shell" tabIndex={-1} id="main">
-        {page !== 'home' && !['play', 'story', 'adventure'].includes(page) && (
+          {page !== 'home' && (
+            <nav className="shell app-nav" aria-label={t('Main', 'মূল মেনু')}>
+              {appNavigation.map(([id, en, bn, destination]) => (
+                <a
+                  key={id}
+                  href={'#' + destination}
+                  aria-current={page === destination ? 'page' : undefined}
+                >
+                  {t(en, bn)}
+                </a>
+              ))}
+            </nav>
+          )}
+        </header>
+      )}
+      <main
+        className={
+          page === 'welcome' ? 'shell landing-main' : page === 'home' ? 'shell dashboard-main' : 'shell'
+        }
+        tabIndex={-1}
+        id="main"
+      >
+        {page === 'welcome' && (
+          <section className="landing" aria-labelledby="landing-title">
+            <header className="landing-toolbar">
+              <a className="landing-brand" href="#home" aria-label="LittleVoice — Explore the app">
+                <Wordmark />
+              </a>
+              <Language
+                lang={lang}
+                choose={(l) => {
+                  stopSpeech()
+                  localSave('lv-lang', l)
+                  setLang(l)
+                }}
+              />
+            </header>
+            <div className="landing-layout">
+              <div className="landing-copy">
+                <span className="landing-eyebrow">
+                  {t('EVERY VOICE MATTERS', 'প্রতিটি কণ্ঠ গুরুত্বপূর্ণ')}
+                </span>
+                <h1 id="landing-title">
+                  {t('Give Every Child', 'প্রতিটি শিশুর')}
+                  <br />
+                  {t('a Bright Voice', 'উজ্জ্বল কণ্ঠ')}
+                  <span aria-hidden="true">✦</span>
+                </h1>
+                <p>
+                  {t(
+                    'Choose pictures, play together and tell stories in English and Bangla.',
+                    'ছবি বেছে নাও, একসাথে খেলো এবং ইংরেজি ও বাংলায় গল্প বলো।',
+                  )}
+                </p>
+                <nav className="landing-features" aria-label={t('Explore activities', 'কাজ বেছে নাও')}>
+                  <a className="feature-words" href="#words">
+                    {t('Picture Words', 'ছবির শব্দ')}
+                  </a>
+                  <a className="feature-talk" href="#talk">
+                    {t('Understand Me', 'আমাকে বোঝো')}
+                  </a>
+                  <a className="feature-stories" href="#story">
+                    {t('Stories', 'গল্প')}
+                  </a>
+                  <a className="feature-play" href="#play">
+                    {t('Play Lab', 'খেলার ঘর')}
+                  </a>
+                </nav>
+                <div className="landing-actions">
+                  <a className="landing-explore" href="#home">
+                    {t('Explore the App', 'অ্যাপটি দেখো')}
+                  </a>
+                  <button className="landing-how" onClick={() => setHow(true)}>
+                    {t('How it Works', 'এটি যেভাবে কাজ করে')}
+                  </button>
+                </div>
+              </div>
+              <aside className="landing-card">
+                <Wordmark className="logoart" />
+                <img
+                  src="/friends.png"
+                  alt={t(
+                    'A bear, frog, deer, rabbit and fox playing together',
+                    'ভালুক, ব্যাঙ, হরিণ, খরগোশ ও শিয়াল একসাথে খেলছে',
+                  )}
+                  draggable={false}
+                />
+                <div className="landing-card-actions">
+                  <a className="landing-caregiver" href="#caregiver">
+                    {t('Caregiver', 'অভিভাবক')}
+                  </a>
+                  <a className="landing-start" href="#words">
+                    {t('Start', 'শুরু')}
+                  </a>
+                </div>
+              </aside>
+            </div>
+          </section>
+        )}
+        {page !== 'home' && page !== 'welcome' && !['play', 'story', 'adventure'].includes(page) && (
           <div className="page-heading">
             <button
               className="back"
@@ -364,107 +553,82 @@ function App() {
           </div>
         )}
         {page === 'home' && (
-          <>
-            <section className="welcome meadow">
-              <div className="meadow-scene" aria-hidden="true" />
-              <div className="welcome-copy">
-                <div className="hello">
-                  {t('Hello, ', 'হ্যালো, ')}
-                  {name}!
-                </div>
-                <h1>{t('Give Every Child a Bright Voice', 'প্রতিটি শিশুর উজ্জ্বল কণ্ঠ')}</h1>
-                <p>
-                  {t(
-                    'Point to a picture, build a sentence, and let LittleVoice say it aloud — in English or বাংলা.',
-                    'ছবি দেখিয়ে বাক্য বানাও, আর লিটলভয়েসে শুনে নাও — ইংরেজি বা বাংলায়।',
-                  )}
-                </p>
-                <div className="meadow-actions">
-                  <button className="primary lets-talk" onClick={() => go('words')}>
-                    <MessageCircleMore size={24} />
-                    {t('Let’s talk', 'চলো কথা বলি')}
-                  </button>
-                  <a className="meadow-btn" href="#talk">
-                    {t('Understand Me', 'আমাকে বোঝো')}
-                    <ArrowRight size={19} />
-                  </a>
-                </div>
-              </div>
-              <div className="meadow-card">
-                <Wordmark className="logoart" />
-                <img className="meadow-friends" src="/friends.png" alt="" draggable={false} />
-                <div className="meadow-quick">
-                  <a href="#words">{t('Picture Words', 'ছবির শব্দ')}</a>
-                  <a href="#play">{t('Play Lab', 'খেলার ঘর')}</a>
-                  <a href="#story">{t('Stories', 'গল্প')}</a>
-                  <a href="#adventure">{t('Routines', 'রোজকার কাজ')}</a>
-                </div>
-              </div>
-            </section>
-            {state.learning.recommendations.length > 0 && (
-              <section className="picked panel">
-                <Sparkles size={30} aria-hidden="true" />
-                <div>
-                  <h2>
-                    {t('Picked for ' + name, name + 'র জন্য বেছে নেওয়া')}
-                    {state.learning.model && (
-                      <small>
-                        {t(' · shaped by the local model', ' · স্থানীয় মডেলের সাহায্যে')}
-                      </small>
-                    )}
-                  </h2>
-                  <p>{t(...state.learning.recommendations[0].reason)}</p>
-                </div>
-                <button className="primary" onClick={() => go(state.learning.recommendations[0].activity)}>
-                  {t(...state.learning.recommendations[0].label)}
-                  <ArrowRight size={19} />
-                </button>
-              </section>
-            )}
-            <section>
-              <div className="section-top">
-                <h2>{t('Choose an activity', 'একটি কাজ বেছে নাও')}</h2>
-                <button className="today" onClick={() => go('stars')}>
-                  <StarIcon size={20} />
-                  {count(today.length)} {t(today.length === 1 ? 'star today' : 'stars today', 'টি তারা আজ')}
-                </button>
-              </div>
-              <div className="activity-grid">
-                {activities.map(([id, en, bn, desc, descBn]) => (
-                  <a key={id} href={'#' + id} className={'activity-card ' + id}>
-                    <img src={'/' + id + '.webp'} alt="" draggable={false} />
-                    <div className="activity-copy">
-                      <h3>{t(en, bn)}</h3>
-                      <p>{t(desc, descBn)}</p>
-                    </div>
-                    <span className="go">
-                      <ArrowRight size={21} strokeWidth={2.7} />
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </section>
-            <section className="quick">
-              <div className="section-top">
-                <h2>{t('Quick words', 'দরকারি শব্দ')}</h2>
-                <a className="link-btn" href="#words">
-                  {t('See all words', 'সব শব্দ')}
-                  <ChevronRight size={19} />
+          <section className="dashboard" aria-label={t('LittleVoice home', 'লিটলভয়েস হোম')}>
+            <p className="sr-only hello">{t('Hello, ', 'হ্যালো, ')}{name}</p>
+            <section className="dashboard-words" aria-labelledby="dashboard-words-title">
+              <div className="dashboard-heading">
+                <h1 id="dashboard-words-title">{t('My Words', 'আমার শব্দ')}</h1>
+                <a href="#words">
+                  {t('All', 'সব')} {count(words.length)}
+                  <ArrowRight size={18} aria-hidden="true" />
                 </a>
               </div>
-              <div className="word-grid">
-                {words.slice(0, 8).map((w) => (
-                  <button className="word" key={w.id} onClick={() => setQuick(w)}>
-                    <Picture icon={w.icon} />
-                    <span>{title(w, lang)}</span>
+              <div className="pick-picture">
+                <span>{t('Pick a picture', 'একটি ছবি বেছে নাও')}</span>
+                <button
+                  aria-label={t('Browse all words', 'সব শব্দ দেখো')}
+                  onClick={() => go('words')}
+                >
+                  <Plus size={21} />
+                </button>
+              </div>
+              <div className="word-grid dashboard-word-grid">
+                {dashboardWords.map((word) => (
+                  <button className={'word word-' + word.id} key={word.id} onClick={() => setQuick(word)}>
+                    <Picture icon={word.icon} />
+                    <span>{title(word, lang)}</span>
                   </button>
                 ))}
               </div>
             </section>
-          </>
+            <div className="dashboard-features">
+              <a className="dashboard-feature story-feature" href="#story">
+                <h2>{t('Tell a Story', 'গল্প বলি')}</h2>
+                <div className="dashboard-feature-body">
+                  <SpriteArt sheet="pages" col={1} row={1} className="dashboard-feature-art" />
+                  <span className="dashboard-feature-cta">
+                    {t('Read story', 'গল্প পড়ো')}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </span>
+                </div>
+              </a>
+              <a className="dashboard-feature play-feature" href="#play">
+                <h2>{t('Play Together', 'একসাথে খেলি')}</h2>
+                <div className="dashboard-feature-body">
+                  <SpriteArt sheet="kids" col={2} row={0} className="dashboard-feature-art" />
+                  <span className="dashboard-feature-cta">
+                    {t('Let’s play', 'চলো খেলি')}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </span>
+                </div>
+              </a>
+            </div>
+            <nav className="dashboard-actions" aria-label={t('Quick actions', 'দ্রুত কাজ')}>
+              <a className="dashboard-action listen-action" href="#listen">
+                <span>{t('Listen', 'শোনো')}</span>
+                <SpriteArt sheet="kids" col={2} row={1} />
+              </a>
+              <a className="dashboard-action speak-action" href="#words">
+                <span>{t('Speak', 'বলো')}</span>
+                <SpriteArt sheet="games" col={2} row={0} />
+              </a>
+              <a className="dashboard-action day-action" href="#adventure">
+                <span>{t('My Day', 'আমার দিন')}</span>
+                <SpriteArt sheet="kids" col={0} row={2} />
+              </a>
+              <a className="dashboard-action understand-action" href="#talk">
+                <span>{t('Understand', 'বোঝো')}</span>
+                <SpriteArt sheet="kids" col={0} row={0} />
+              </a>
+              <a className="dashboard-action stars-action" href="#stars">
+                <span>{t('My Stars', 'আমার তারা')}</span>
+                <span className="dashboard-star-art"><StarIcon size={33} /></span>
+              </a>
+            </nav>
+          </section>
         )}
         <div hidden={page !== 'words'}><Board {...props} initial={initial} change={() => go('talk')} /></div>
-        <div hidden={page !== 'talk'}><Understand {...props} mic={state.mic} cloud={state.consent?.speech} active={page === 'talk'} post={post} change={() => go('words')} /></div>
+        <div hidden={page !== 'talk' && page !== 'listen'}><Understand {...props} mic={state.mic} cloud={state.consent?.speech} active={page === 'talk' || page === 'listen'} post={post} change={() => go('words')} /></div>
         {['play', 'story', 'adventure'].includes(page) && (
           <Experience
             key={page}
@@ -476,6 +640,7 @@ function App() {
             record={record}
           />
         )}
+        {how && <HowDialog lang={lang} dismiss={() => setHow(false)} />}
         {page === 'caregiver' && (
           <Caregiver
             lang={lang}

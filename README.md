@@ -2,7 +2,7 @@
 
 ## New interactive app
 
-Develop the [React, TypeScript and SQLite app](littlevoice-app/README.md) in `littlevoice-app/`. Run `npm ci`, `npm run build`, then `npm start` there with Node 24.18+. The checked-in ZIP is a historical snapshot. Build from source for current changes.
+Develop the [React, TypeScript and SQLite app](littlevoice-app/README.md) in `littlevoice-app/`. On Windows, double-click [Start LittleVoice.cmd](littlevoice-app/Start%20LittleVoice.cmd) to build the app and run its local Python AI service with Node. The manual `npm ci`, `npm run build`, then `npm start` commands start only the Node app; see the app README to start Python separately. The checked-in ZIP is a historical snapshot. Build from source for current changes.
 
 ## Static competition demo
 

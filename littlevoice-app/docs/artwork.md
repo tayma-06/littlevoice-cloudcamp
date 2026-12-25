@@ -2,6 +2,8 @@
 
 All illustrations were created for LittleVoice using the built-in image generation tool. The application serves the optimized WebP files directly from [public](../public). The square and landscape sheets were split into individual assets with Sharp. The [logo](../public/logo.svg) is an original SVG.
 
+See the [visual asset audit and request sheet](ASSET_REQUESTS.md) for reference placements and the current missing-asset status.
+
 ## Welcome scene
 
 [welcome.webp](../public/welcome.webp)

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test('home, quick messages, board editing, speech, localization and stars', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#home')
   await page.getByRole('button', { name: 'Water', exact: true }).click()
   const modal = page.getByRole('dialog')
   await expect(modal).toContainText('I want water')
@@ -18,7 +18,7 @@ test('home, quick messages, board editing, speech, localization and stars', asyn
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
   await page.getByRole('link', { name: 'হোম' }).click()
   await expect(page.locator('.hello')).toContainText('রুমি')
-  await page.locator('.activity-card.talk').click()
+  await page.locator('.dashboard-action.understand-action').click()
   await page.locator('.say-input input').fill('পানি চাই')
   await page.locator('.say-form .primary').click()
   await expect(page.locator('.match-row')).toContainText('আমি পানি চাই')
@@ -81,8 +81,8 @@ test('one multi-picture message earns one star and reports both words', async ({
 test('mobile and desktop layouts fit the viewport', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
-  await expect(page.locator('.activity-card')).toHaveCount(4)
+  await page.goto('/#home')
+  await expect(page.locator('.dashboard-action')).toHaveCount(5)
   await page.evaluate(() => document.fonts.ready)
   for (const width of [320, 390, 600, 768, 920, 1040, 1280, 1440]) {
     await page.setViewportSize({ width, height: 844 })
@@ -133,13 +133,13 @@ test('caregiver enables cloud interpretation while confirmation stays required',
   await page.getByRole('button', { name: 'Set PIN', exact: true }).click()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(page.getByLabel('Allow Gemini text ranking')).not.toBeChecked()
-  await expect(page.getByLabel('Allow Google / Gemini cloud speech')).not.toBeChecked()
+  await expect(page.getByLabel('Allow network speech voice')).not.toBeChecked()
   await page.getByLabel('Allow Gemini text ranking').check()
-  await page.getByLabel('Allow Google / Gemini cloud speech').check()
+  await page.getByLabel('Allow network speech voice').check()
   await page.getByRole('button', { name: 'Save provider choices', exact: true }).click()
   await expect(page.getByText('Provider choices saved.')).toBeVisible()
   await page.getByRole('button', { name: 'Lock & exit', exact: true }).click()
-  await page.locator('.activity-card.talk').click()
+  await page.locator('.dashboard-action.understand-action').click()
   await page.getByRole('textbox', { name: 'Your words' }).fill('i wan wawa')
   await page.getByRole('button', { name: 'Find what I mean', exact: true }).click()
   await expect(page.locator('.match-row strong')).toHaveText('I want water')

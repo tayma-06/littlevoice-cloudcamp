@@ -38,13 +38,17 @@ async function fixture(t, options = {}) {
 const pin = { pin: '0851' }
 const audio = Buffer.alloc(32).toString('base64')
 
-test('cloud speech stays off until a caregiver unlocks and grants consent', async (t) => {
+test('speech services stay off until a caregiver unlocks and grants consent', async (t) => {
   const heard = []
   const spoken = []
+  const prev = { STT_PROVIDER: process.env.STT_PROVIDER, TTS_PROVIDER: process.env.TTS_PROVIDER }
+  process.env.STT_PROVIDER = 'gemini'
+  process.env.TTS_PROVIDER = 'google'
+  t.after(() => { for (const [k, v] of Object.entries(prev)) { if (v === undefined) delete process.env[k]; else process.env[k] = v } })
   const { client } = await fixture(t, {
     transcriber: async (data) => {
       heard.push(data)
-      return { status: 'recognized', provider: 'gemini', transcript: 'আমি পানি চাই', confidence: null, alternatives: [], language: 'bn' }
+      return { status: 'recognized', provider: 'gemini', transcript: 'water please', confidence: null, alternatives: [], language: 'bn' }
     },
     synthesizer: async (data) => {
       spoken.push(data)
@@ -55,7 +59,7 @@ test('cloud speech stays off until a caregiver unlocks and grants consent', asyn
   assert.deepEqual((await a('/state')).consent, { text: false, speech: false })
   await a('/speech/status', undefined, 403)
   await a('/speech/transcribe', { audio, mimeType: 'audio/wav', language: 'bn' }, 403)
-  await a('/speech/synthesize', { text: 'আমি পানি চাই', language: 'bn' }, 403)
+  await a('/speech/synthesize', { text: 'water please', language: 'bn' }, 403)
   await a('/consent', { text: true, speech: true }, 403)
   await a('/unlock', pin)
   assert.deepEqual((await a('/speech/status')).consent, { text: false, speech: false })
@@ -69,13 +73,37 @@ test('cloud speech stays off until a caregiver unlocks and grants consent', asyn
   await a('/speech/transcribe', { audio, mimeType: 'audio/wav', language: 'bn' }, 403)
   await a('/profile', { name: 'Rumi', goal: 3, mic: true })
   const transcript = await a('/speech/transcribe', { audio, mimeType: 'audio/wav', language: 'bn' })
-  assert.equal(transcript.transcript, 'আমি পানি চাই')
+  assert.equal(transcript.transcript, 'water please')
   assert.equal(heard.length, 1)
-  const sound = await a('/speech/synthesize', { text: 'আমি পানি চাই', language: 'bn' })
+  const sound = await a('/speech/synthesize', { text: 'water please', language: 'bn' })
   assert.equal(sound.status, 'ready')
   assert.equal(spoken.length, 1)
   await a('/consent', { text: false, speech: false })
-  await a('/speech/synthesize', { text: 'আমি পানি চাই', language: 'bn' }, 403)
+  await a('/speech/synthesize', { text: 'water please', language: 'bn' }, 403)
+})
+
+test('local STT needs mic permission only; network TTS still needs speech consent', async (t) => {
+  const prev = { STT_PROVIDER: process.env.STT_PROVIDER, TTS_PROVIDER: process.env.TTS_PROVIDER }
+  process.env.STT_PROVIDER = 'faster-whisper'
+  process.env.TTS_PROVIDER = 'edge-tts'
+  t.after(() => { for (const [k, v] of Object.entries(prev)) { if (v === undefined) delete process.env[k]; else process.env[k] = v } })
+  const { client } = await fixture(t, {
+    transcriber: async () => ({ status: 'recognized', provider: 'faster-whisper', transcript: 'help me', confidence: 0.9, alternatives: [], language: 'en' }),
+    synthesizer: async () => ({ status: 'ready', provider: 'edge-tts', audio, mimeType: 'audio/mpeg', locale: 'en-US' }),
+  })
+  const a = client()
+  await a('/state')
+  await a('/unlock', pin)
+  await a('/profile', { name: 'Rumi', goal: 3, mic: true })
+  const status = await a('/speech/status')
+  assert.equal(status.stt.provider, 'faster-whisper')
+  assert.equal(status.tts.provider, 'edge-tts')
+  const transcript = await a('/speech/transcribe', { audio, mimeType: 'audio/wav', language: 'en' })
+  assert.equal(transcript.provider, 'faster-whisper')
+  await a('/speech/synthesize', { text: 'help me', language: 'en' }, 403)
+  await a('/consent', { text: false, speech: true })
+  const sound = await a('/speech/synthesize', { text: 'help me', language: 'en' })
+  assert.equal(sound.provider, 'edge-tts')
 })
 
 test('model-assisted interpretation needs text consent and only reorders approved candidates', async (t) => {

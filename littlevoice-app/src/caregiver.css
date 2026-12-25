@@ -46,7 +46,7 @@
 }
 .cg-pin > svg {
   color: var(--purple);
-  background: #eee8ff;
+  background: #e6f0f3;
   padding: 12px;
   width: 60px;
   height: 60px;
@@ -158,8 +158,8 @@
 .cg-tag {
   border-radius: 16px;
   padding: 6px 13px;
-  background: #f1edff;
-  color: #5b459a;
+  background: #e7f0f3;
+  color: var(--ink);
   font-size: 15px;
   font-weight: 800;
 }
@@ -205,7 +205,7 @@
 }
 .cg-bar div {
   grid-column: 1/-1;
-  background: #f2f0f7;
+  background: #eaf0f2;
   height: 10px;
   border-radius: 10px;
   overflow: hidden;
@@ -218,25 +218,25 @@
 }
 .cg-bar[data-kind='play'] i,
 .cg-bar[data-kind='confirmed'] i {
-  background: #279678;
+  background: var(--lv-teal);
 }
 .cg-bar[data-kind='story'] i {
-  background: #de6f82;
+  background: #548da2;
 }
 .cg-bar[data-kind='adventure'] i {
-  background: #efa829;
+  background: #d3a941;
 }
 .cg-bar[data-kind='rejected'] i {
-  background: #777c98;
+  background: #8a9ba3;
 }
 .cg-aside {
-  background: #f6f3ff;
+  background: #f0f6f7;
   padding: 24px;
   border-radius: 20px;
 }
 .cg-aside .cg-row {
   padding-top: 12px;
-  border-top: 1px solid #e5def7;
+  border-top: 1px solid var(--lv-border);
 }
 .cg-aside strong {
   color: var(--purple);

@@ -18,22 +18,53 @@ test('bookshelf, illustrated choices, change ending and a saved star', async ({ 
   await expect(page.locator('.reward h3')).toContainText('1 / 3')
 })
 
+test('Play Lab separates stories and presents tailored screens for the six featured games', async ({ page }) => {
+  await page.goto('/#play')
+  await expect(page.locator('.registry-card')).toHaveCount(11)
+  await expect(page.getByRole('link', { name: /Little Market/ })).toHaveCount(0)
+  const games = [
+    ['melody_maker', 'Melody Maker', 'music'],
+    ['juice_shop', 'Juice Shop', 'juice'],
+    ['youre_the_boss', 'You’re the Boss', 'boss'],
+    ['whos_hiding', 'Who’s Hiding?', 'clue'],
+    ['kite_festival', 'Kite Festival', 'kite'],
+    ['star_pilot', 'Star Pilot', 'rocket'],
+  ] as const
+  for (const [id, title, type] of games) {
+    await page.goto('/#play/' + id)
+    await expect(page.locator('.play-runner')).toHaveClass(new RegExp('game-' + type))
+    await expect(page.locator('.game-header h2')).toHaveText(title)
+    await expect(page.locator('.game-stage')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Hear game instructions', exact: true })).toBeVisible()
+  }
+  await page.goto('/#play/melody_maker')
+  await expect(page.locator('.game-stage-art')).toHaveCount(0)
+  await expect(page.locator('.game-badge')).toHaveCSS('background-image', /games\.png/)
+  await expect(page.locator('.melody-keys button')).toHaveCount(8)
+  await page.getByRole('button', { name: 'English', exact: true }).click()
+  await page.getByRole('button', { name: 'বাংলা', exact: true }).click()
+  await expect(page.locator('.melody-keys button')).toHaveText(['সা', 'রে', 'গা', 'মা', 'পা', 'ধা', 'নি', 'সা'])
+  await page.goto('/#story')
+  await expect(page.locator('.registry-card')).toHaveCount(6)
+})
+
 test('complete a play lab game and a five-step routine on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#play')
-  await expect(page.locator('.registry-card')).toHaveCount(20)
+  await expect(page.locator('.registry-card')).toHaveCount(11)
   await page.getByRole('button', { name: /Favorite/ }).first().click()
   await expect(page.getByRole('button', { name: /Favorite/ }).first()).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Not now', exact: true }).first().click()
-  await expect(page.locator('.registry-card')).toHaveCount(19)
+  await expect(page.locator('.registry-card')).toHaveCount(10)
   await page.getByRole('button', { name: 'All', exact: true }).click()
   await page.getByRole('link', { name: /Picture Pairs/ }).click()
   for (let round = 0; round < 4; round++) {
-    await page.locator('.play-options button').first().click()
+    await page.locator('.game-choice-grid button').first().click()
   }
   await expect(page.locator('.act-finish')).toContainText('earned a star')
   await page.getByRole('link', { name: 'Home', exact: true }).click()
-  await page.getByText('Everyday Adventures').click()
+  await page.locator('.dashboard-action.day-action').click()
   await page.getByRole('link', { name: /Morning at home/ }).click()
   await page.getByRole('button', { name: 'Save to my day' }).click()
   await expect(page.locator('.act-finish')).toHaveCount(0)

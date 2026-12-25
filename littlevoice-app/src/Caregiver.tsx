@@ -540,10 +540,10 @@ export function Caregiver({ lang, state, post, exit, label, calm = false, onCalm
               const fields = new FormData(e.currentTarget)
               void save('/consent', { text: fields.has('cloud-text'), speech: fields.has('cloud-speech') }, t('Provider choices saved.', 'প্রোভাইডারের পছন্দ সংরক্ষিত।'))
             }}>
-              <h3>{t('Optional cloud services', 'ঐচ্ছিক ক্লাউড সেবা')}</h3>
-              <p>{t('Off by default. Text ranking sends only the current expression and approved candidates to Gemini. Cloud speech sends a recording only after Send to Gemini, and sends confirmed message text to Google for playback. LittleVoice does not store recordings. Provider retention and charges depend on your account.', 'শুরুতে বন্ধ থাকে। টেক্সট সাজাতে শুধু বর্তমান কথা ও অনুমোদিত প্রস্তাব Gemini-তে যায়। Gemini-তে পাঠাও চাপলে রেকর্ডিং যায়; নিশ্চিত করা কথা Google-এ যায় শোনানোর জন্য। LittleVoice রেকর্ডিং রাখে না। প্রোভাইডারের সংরক্ষণ ও খরচ আপনার অ্যাকাউন্ট অনুযায়ী।')}</p>
+              <h3>{t('Optional network services', 'ঐচ্ছিক নেটওয়ার্ক সেবা')}</h3>
+              <p>{t('Off by default. Text ranking sends only the current expression and approved candidates to the configured provider. Speech voice sends confirmed message text to the configured voice service for playback. Local speech-to-text runs on this device with microphone permission only. LittleVoice does not store recordings. Provider retention depends on your account.', 'শুরুতে বন্ধ থাকে। টেক্সট সাজাতে শুধু বর্তমান কথা ও অনুমোদিত প্রস্তাব নির্বাচিত প্রোভাইডারে যায়। কণ্ঠ সেবা শোনানোর জন্য নিশ্চিত করা কথা পাঠায়। লোকাল স্পিচ-টু-টেক্সট মাইক্রোফোন অনুমতি দিয়েই এই ডিভাইসে চলে। LittleVoice রেকর্ডিং রাখে না। প্রোভাইডারের তথ্য সংরক্ষণ আপনার অ্যাকাউন্ট অনুযায়ী।')}</p>
               <label className="cg-mic"><input type="checkbox" name="cloud-text" defaultChecked={state.consent?.text} />{t('Allow Gemini text ranking', 'Gemini দিয়ে প্রস্তাব সাজানোর অনুমতি দিন')}</label>
-              <label className="cg-mic"><input type="checkbox" name="cloud-speech" defaultChecked={state.consent?.speech} />{t('Allow Google / Gemini cloud speech', 'Google / Gemini ক্লাউড স্পিচের অনুমতি দিন')}</label>
+              <label className="cg-mic"><input type="checkbox" name="cloud-speech" defaultChecked={state.consent?.speech} />{t('Allow network speech voice', 'নেটওয়ার্ক কণ্ঠ সেবার অনুমতি দিন')}</label>
               <button className="primary" disabled={busy}>{t('Save provider choices', 'প্রোভাইডারের পছন্দ সংরক্ষণ করুন')}</button>
             </form>
             <SpeechDiagnostics lang={lang} />

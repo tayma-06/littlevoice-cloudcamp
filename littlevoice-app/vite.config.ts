@@ -9,6 +9,11 @@ export default defineConfig({
     strictPort: true,
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.littlevoice/**', '**/*.sqlite*'] },
     // Keep the browser's Host header so the API can check the request Origin.
-    proxy: { '/api': { target: 'http://127.0.0.1:4173', changeOrigin: false } },
+    proxy: {
+      '/api': {
+        target: process.env.LITTLEVOICE_API_URL || 'http://127.0.0.1:4173',
+        changeOrigin: false,
+      },
+    },
   },
 })
