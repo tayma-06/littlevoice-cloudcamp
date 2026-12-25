@@ -1,0 +1,105 @@
+.care-work,
+.care-content {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.care-work fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.care-work .care-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 14px;
+}
+.care-tabs button {
+  display: flex;
+  flex: 1 1 128px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  border: 2px solid #ebcb87;
+  border-radius: 15px;
+  padding: 8px;
+  background: #fffdf7;
+  font-weight: 850;
+}
+.care-tabs [aria-pressed='true'] {
+  background: var(--purple);
+  color: white;
+  border-color: var(--purple);
+}
+.care-work .care-options,
+.care-highlight {
+  display: grid;
+  gap: 6px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.care-work .care-options legend {
+  padding: 0;
+  font-weight: 850;
+}
+.care-highlight {
+  background: #ffedbf;
+  border: 2px solid #ffd98f;
+  border-radius: 20px;
+  padding: 18px;
+  gap: 18px;
+}
+.care-highlight strong {
+  color: var(--purple);
+}
+.care-highlight h3 {
+  margin: 6px 0;
+}
+.care-picks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 8px 16px;
+}
+.care-work input[type='date'] {
+  appearance: none;
+}
+.care-work :is(button, input, select) {
+  scroll-margin-block: 100px;
+}
+.care-work code {
+  user-select: all;
+  font-size: 17px;
+}
+@media (max-width: 660px) {
+  .care-work .care-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .care-work .care-tabs button {
+    padding: 6px 3px;
+    gap: 4px;
+    font-size: 15px;
+  }
+  .care-tabs button:last-child:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .care-work .cg-row > .secondary {
+    padding: 9px 12px;
+    font-size: 15px;
+  }
+  .care-work .cg-head > .cg-row {
+    gap: 8px;
+  }
+  .care-work .cg-copy {
+    flex-basis: 100%;
+  }
+}

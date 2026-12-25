@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 378 73">
+  <title>LittleVoice</title>
+  <defs>
+    <linearGradient id="pink" x2="0" y2="1">
+      <stop stop-color="#ffb8db"/><stop offset=".74" stop-color="#ff84bb"/><stop offset="1" stop-color="#ec4a94"/>
+    </linearGradient>
+    <linearGradient id="honey" x2="0" y2="1">
+      <stop stop-color="#ffec68"/><stop offset=".72" stop-color="#ffbf1d"/><stop offset="1" stop-color="#ff8715"/>
+    </linearGradient>
+    <linearGradient id="orange" x2="0" y2="1">
+      <stop stop-color="#ffc444"/><stop offset=".66" stop-color="#ff9021"/><stop offset="1" stop-color="#f25318"/>
+    </linearGradient>
+    <linearGradient id="berry" x2="0" y2="1">
+      <stop stop-color="#ff8272"/><stop offset=".65" stop-color="#ff4947"/><stop offset="1" stop-color="#ea254c"/>
+    </linearGradient>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#5ceaff"/><stop offset=".73" stop-color="#00bcd9"/><stop offset="1" stop-color="#088ac9"/>
+    </linearGradient>
+    <linearGradient id="lime" x2="0" y2="1">
+      <stop stop-color="#ecff64"/><stop offset=".7" stop-color="#b6d926"/><stop offset="1" stop-color="#7fb819"/>
+    </linearGradient>
+    <path id="i" d="M0 8C0-3 18-3 18 8S0 19 0 8ZM1 26Q1 18 9 18T17 26V45Q17 52 9 52T1 45Z"/>
+    <path id="t" d="M7 14V9Q7 1 15 1T23 9V14H27Q33 14 33 20T27 26H23V36Q23 41 28 40C36 38 38 53 22 53Q7 53 7 38V26H6Q0 26 0 20T6 14Z"/>
+    <path id="e" fill-rule="evenodd" d="M14 23Q16 31 29 26C36 22 42 33 31 38C18 44 0 38 0 21Q0 1 20 1C39 1 44 23 32 23ZM14 16H25C24 8 15 8 14 16Z"/>
+    <g id="name">
+      <path transform="rotate(-7 28 33)" fill="url(#pink)" d="M14 18Q14 10 23 10T32 18V45H43Q51 45 51 53T43 61H23Q14 61 14 52Z"/>
+      <use xlink:href="#i" transform="translate(49 10) rotate(3 9 26)" fill="url(#honey)"/>
+      <use xlink:href="#t" transform="translate(66 8) rotate(-6 16 26)" fill="url(#orange)"/>
+      <use xlink:href="#t" transform="translate(98 9) rotate(4 16 26)" fill="url(#berry)"/>
+      <rect transform="rotate(4 140 34)" x="132" y="8" width="17" height="53" rx="8" fill="url(#blue)"/>
+      <use xlink:href="#e" transform="translate(149 21) rotate(-7 19 20)" fill="url(#lime)"/>
+      <path fill="url(#berry)" transform="rotate(-4 214 34)" d="M190 21C185 9 203 5 206 16L214 41L222 16C225 5 243 9 238 21L225 55Q223 62 214 62T203 55Z"/>
+      <path fill-rule="evenodd" fill="url(#honey)" d="M233 41C233 14 274 14 274 41S233 69 233 41ZM248 41C248 53 259 53 259 41S248 30 248 41Z"/>
+      <use xlink:href="#i" transform="translate(274 9) rotate(6 9 26)" fill="url(#pink)"/>
+      <path fill="url(#blue)" d="M323 24C334 31 324 40 318 36C304 27 302 56 317 48C326 42 332 55 323 60C311 66 292 61 292 42C292 24 311 17 323 24Z"/>
+      <use xlink:href="#e" transform="translate(327 21) rotate(-6 19 20)" fill="url(#orange)"/>
+    </g>
+  </defs>
+  <g stroke-linejoin="round">
+    <use xlink:href="#name" stroke="white" stroke-width="15" y="2"/>
+    <use xlink:href="#name" stroke="#492050" stroke-width="7" y="3"/>
+    <use xlink:href="#name" stroke="#492050" stroke-width="4"/>
+  </g>
+  <g fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".77">
+    <path d="M21 14Q15 14 16 21L18 37M55 16L57 15M55 33L55 42M76 20Q75 13 80 13M79 39L80 46M111 17L112 15M138 16L137 32M155 38Q157 30 164 28M195 17L201 34M238 36Q240 30 246 28M282 14L284 13M281 33L280 39M298 37Q300 30 307 28M333 37Q335 30 342 28"/>
+  </g>
+  <path fill="#fff" d="M42 40q1 9 9 9-8 1-9 9-1-8-9-9 8 0 9-9Zm83-22q1 7 7 7-6 1-7 7-1-6-7-7 6 0 7-7Zm139 21q1 8 8 8-7 1-8 8-1-7-8-8 7 0 8-8Zm93-18q1 8 8 8-7 1-8 8-1-7-8-8 7 0 8-8Z"/>
+</svg>

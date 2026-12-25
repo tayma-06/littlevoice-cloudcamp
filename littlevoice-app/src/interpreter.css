@@ -1,0 +1,143 @@
+.sp-panel,
+.sp-recorder,
+.sp-add,
+.sp-details,
+.sp-result {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-panel h2 svg {
+  color: var(--purple);
+}
+.cg .sp-panel h2 {
+  flex-wrap: nowrap;
+  font-size: clamp(22px, 2vw, 30px);
+}
+.sp-panel :is(button, select, form) {
+  max-width: 100%;
+}
+.sp-columns {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sp-recorder {
+  background: linear-gradient(#e6f6ff, #f6f0ff);
+  border: 2px solid #c9d4f7;
+  border-radius: 22px;
+  padding: 22px;
+  color: #302452;
+  align-content: center;
+  text-align: center;
+  scroll-margin-top: 24px;
+}
+.cg .sp-recorder :is(p, small) {
+  color: #4d4367;
+}
+.sp-recorder label {
+  text-align: start;
+}
+.sp-recorder > :is(button, svg, .cg-row) {
+  justify-self: center;
+  justify-content: center;
+}
+.sp-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: white;
+  padding: 4px;
+  border-radius: 18px;
+}
+.sp-modes button {
+  padding: 8px;
+  min-height: 44px;
+  font-weight: 850;
+}
+.sp-modes button[aria-pressed='true'] {
+  border-radius: 15px;
+  color: white;
+  background: var(--purple);
+}
+.sp-record {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 22px;
+  background: linear-gradient(#8551cf, #6234a6);
+  color: white;
+  font-weight: 900;
+  font-size: 19px;
+  border: 3px solid white;
+  border-radius: 50px;
+  box-shadow: 0 4px 0 #492077;
+}
+.sp-record.sp-live {
+  background: #b22446;
+  box-shadow: 0 4px 0 #801033;
+}
+.sp-add {
+  padding: 12px 0;
+}
+.sp-result {
+  padding: 14px;
+  border-radius: 14px;
+  background: white;
+  gap: 5px;
+}
+.sp-panel .sp-remove {
+  color: #882438;
+}
+.sp-entry {
+  border: 2px solid var(--line);
+  background: #fffaf2;
+  border-radius: 16px;
+  min-width: 0;
+}
+.sp-entry summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 850;
+}
+.sp-entry summary span {
+  flex: 1 1 120px;
+}
+.sp-entry[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.sp-details {
+  padding: 0 16px 16px;
+}
+.sp-details > button {
+  justify-self: start;
+}
+.sp-details form.cg-row {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.sp-details form.cg-row select {
+  flex: 1 1 115px;
+}
+@media (max-width: 760px) {
+  .sp-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .sp-recorder {
+    padding: 12px;
+  }
+  .sp-panel .sp-modes button {
+    font-size: 16px;
+  }
+  .sp-entry summary {
+    padding: 10px;
+    font-size: 16px;
+  }
+}

@@ -1,18 +1,60 @@
-import { useState, type FormEvent } from 'react'
-import { ChartColumn, Check, LockKeyhole, LogOut, Plus, Trash2 } from 'lucide-react'
-import type { Lang, State, Post } from './api'
+import { useEffect, useState, type FormEvent } from 'react'
+import {
+  BookOpen,
+  AudioLines, ClipboardList, CalendarCheck,
+  ChartColumn,
+  Check,
+  KeyRound,
+  LockKeyhole,
+  LogOut,
+  MessageSquareText,
+  Pencil,
+  Plus,
+  Settings,
+  Star,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
+import type { Lang, State, Post, Word } from './api'
 import { Picture } from './words'
+import {Permissions, Preferences, Profiles, Report} from './ProfileSettings'
+import {Favorites,TileMedia} from './TileTools'
+import {Interpreter} from './Interpreter'
+import {CarePlan} from './CarePlan'
+import {RoutineEditor} from './Activities'
 import './caregiver.css'
 
-type Props = { lang: Lang; state: State; post: Post; exit: () => void; label: (id: string) => string }
-type Tab = 'activity' | 'review' | 'words' | 'profile'
+type Props = {
+  lang: Lang
+  state: State
+  name: string
+  speak: (text:string)=>void
+  stars: number
+  post: Post
+  exit: () => void
+  label: (id: string) => string
+}
+type Tab = 'activity' | 'review' | 'words' | 'profile' | 'speech' | 'plan' | 'routine'
 
-export function Caregiver({ lang, state, post, exit, label }: Props) {
+function ProfilePicture() {
+  return (
+    <span className="cg-photo" aria-hidden="true">
+      <img src="/scene-0.webp" alt="" />
+      <LockKeyhole />
+    </span>
+  )
+}
+
+export function Caregiver({ lang, state, name, stars, post, exit, label,speak }: Props) {
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
   const [tab, setTab] = useState<Tab>('activity')
+  const [media,setMedia]=useState(0)
+  const [speech,setSpeech]=useState(state.speech)
+  useEffect(()=>setSpeech(state.speech),[state.speech])
   const [days, setDays] = useState(7)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState('')
+  const [editing, setEditing] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const warning = t(
@@ -75,16 +117,19 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
       )}
     </>
   )
+  if(state.offline) return <div className="panel cg-pin cg"><h2>{t('Caregiver tools are offline','অভিভাবকের সরঞ্জাম অফলাইনে')}</h2><p>{t('Reconnect to the local server to manage profiles, the interpreter and care plans.','প্রোফাইল, কথার অভিধান ও পরিকল্পনা ব্যবহার করতে স্থানীয় সার্ভারের সঙ্গে সংযোগ করুন।')}</p></div>
   if (!state.unlocked)
     return (
       <form className="panel cg cg-pin" onSubmit={unlock}>
-        <LockKeyhole size={36} />
-        <h2>
-          {state.pinSet
-            ? t('Caregiver PIN', 'অভিভাবকের পিন')
-            : t('Create a caregiver PIN', 'অভিভাবকের পিন তৈরি করুন')}
-        </h2>
-        <p>{warning}</p>
+        <div className="cg-intro">
+          <ProfilePicture />
+          <h2>
+            {state.pinSet
+              ? t('Caregiver PIN', 'অভিভাবকের পিন')
+              : t('Create a caregiver PIN', 'অভিভাবকের পিন তৈরি করুন')}
+          </h2>
+          <p>{warning}</p>
+        </div>
         <label>
           {t('PIN (4–8 digits)', 'পিন (৪–৮ সংখ্যা)')}
           <input
@@ -115,36 +160,47 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
         )}
         {messages}
         <button className="primary" disabled={busy}>
+          <KeyRound size={20} aria-hidden="true" />
           {state.pinSet ? t('Unlock', 'খুলুন') : t('Set PIN', 'পিন সেট করুন')}
         </button>
       </form>
     )
 
-  const tabs: [Tab, string][] = [
-    ['activity', t('Activity', 'কার্যক্রম')],
-    ['review', t('Reviews', 'পর্যালোচনা') + ' (' + state.pending.toLocaleString(lang) + ')'],
-    ['words', t('Vocabulary', 'শব্দভান্ডার')],
-    ['profile', t('Settings', 'সেটিংস')],
+  const progress = stars.toLocaleString(lang) + '\u00a0/\u00a0' + state.goal.toLocaleString(lang)
+  const tabs: [Tab, string, LucideIcon][] = [
+    ['activity', t('Activity', 'কার্যক্রম'), ChartColumn],
+    [
+      'review',
+      t('Reviews', 'পর্যালোচনা') + ' (' + state.pending.toLocaleString(lang) + ')',
+      MessageSquareText,
+    ],
+    ['words', t('Vocabulary', 'শব্দভান্ডার'), BookOpen],
+    ['speech',t('Interpreter','কথার অভিধান'),AudioLines],
+    ['plan',t('Care plan','পরিকল্পনা'),ClipboardList],
+    ['routine',t('Routines','রুটিন'),CalendarCheck],
+    ['profile', t('Settings', 'সেটিংস'), Settings],
   ]
-  const phraseFields = (review?: State['reviews'][number]) => (
+  const tools={lang,state,busy,save}
+  const summary=speech??state.speech
+  const phraseFields = (review?: State['reviews'][number], word?: Word) => (
     <div className="cg-fields">
       <label>
         {t('Phrase', 'মূল বার্তা')}
-        <input name="en" required maxLength={100} defaultValue={review?.en} pattern=".*\S.*" />
+        <input name="en" required maxLength={100} defaultValue={(review ?? word)?.en} pattern=".*\S.*" />
       </label>
       <label>
         {t('Bangla (optional)', 'বাংলা (ঐচ্ছিক)')}
-        <input name="bn" maxLength={100} defaultValue={review?.bn} />
+        <input name="bn" maxLength={100} defaultValue={(review ?? word)?.bn} />
       </label>
       {!review && (
         <label>
           {t('Sounds like (optional)', 'যেমন শোনায় (ঐচ্ছিক)')}
-          <input name="alias" maxLength={100} />
+          <input name="alias" maxLength={100} defaultValue={word?.alias} />
         </label>
       )}
       <label>
         {t('Symbol', 'প্রতীক')}
-        <select name="icon">
+        <select name="icon" defaultValue={word?.icon}>
           <option value="star">{t('Star', 'তারা')}</option>
           <option value="heart">{t('Heart', 'হৃদয়')}</option>
           <option value="toy">{t('Toy', 'খেলনা')}</option>
@@ -208,30 +264,56 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
   const max = Math.max(1, ...kinds.map((k) => k.total))
   return (
     <div className="cg">
-      <div className="cg-row cg-nav">
-        {tabs.map(([id, title]) => (
+      <section className="panel cg-profile">
+        <div className="cg-person">
+          <ProfilePicture />
+          <div>
+            <h2>{name}</h2>
+            <p>{t('PIN protected', 'পিন সুরক্ষিত')}</p>
+          </div>
+        </div>
+        <div className="cg-stats">
+          <span>
+            <Star size={20} color="#c88213" fill="#ffca30" aria-hidden="true" />
+            {t(progress + ' stars today', 'আজকের তারা ' + progress)}
+          </span>
+          <span>
+            <BookOpen size={20} color="#237ea4" aria-hidden="true" />
+            {state.words.length.toLocaleString(lang)}{' '}
+            {t(state.words.length === 1 ? 'approved word' : 'approved words', 'অনুমোদিত শব্দ')}
+          </span>
+        </div>
+        <button className="primary cg-exit" onClick={exit} disabled={busy}>
+          <LogOut size={18} aria-hidden="true" />
+          {t('Lock & exit', 'লক করে বের হন')}
+        </button>
+      </section>
+      <div className="cg-nav" role="group" aria-label={t('Caregiver tools', 'অভিভাবকের সরঞ্জাম')}>
+        {tabs.map(([id, title, Icon]) => (
           <button
             key={id}
-            className={tab === id ? 'primary' : 'secondary'}
+            data-tab={id}
             disabled={busy}
             aria-pressed={tab === id}
             onClick={() => {
               setNotice('')
               setError('')
               setConfirm('')
+              setEditing('')
               setTab(id)
             }}
           >
+            <Icon size={21} aria-hidden="true" />
             {title}
           </button>
         ))}
-        <button className="secondary" onClick={exit} disabled={busy}>
-          <LogOut size={18} />
-          {t('Lock & exit', 'লক করে বের হন')}
-        </button>
       </div>
       {messages}
-      <div className="panel cg-body">
+      <div className="panel cg-body" data-tab={tab}>
+        {tab==='speech' && <Interpreter lang={lang} state={state} speak={speak} onSummary={setSpeech}/>}
+        {tab==='plan' && <CarePlan lang={lang} state={state} post={post}/>}
+        {tab==='routine' && <RoutineEditor lang={lang} state={state} post={post}/>}
+
         {tab === 'words' && (
           <>
             <h2>{t('Add a word or phrase', 'শব্দ বা বার্তা যোগ করুন')}</h2>
@@ -250,10 +332,11 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                     t('Word added to the board.', 'বোর্ডে শব্দ যোগ করা হয়েছে।'),
                   )
                 )
-                  form.reset()
+                  {form.reset();setMedia(n=>n+1)}
               }}
             >
               {phraseFields()}
+              <TileMedia key={media} state={state} lang={lang}/>
               <button disabled={busy} className="primary">
                 <Plus size={18} />
                 {t('Add word', 'শব্দ যোগ করুন')}
@@ -262,9 +345,47 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
             <h3>
               {t('Approved words', 'অনুমোদিত শব্দ')} · {state.words.length.toLocaleString(lang)}
             </h3>
-            {state.words.map((w) => (
+            {state.words.map((w) => editing === w.id ? (
+              <form
+                className="cg-form cg-item"
+                key={w.id}
+                aria-label={t('Edit ', 'সম্পাদনা ') + w.en}
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const data = { id: w.id, ...Object.fromEntries(new FormData(e.currentTarget)) }
+                  if (await save('/word/update', data, t('Word updated.', 'শব্দ পরিবর্তন করা হয়েছে।'))) setEditing('')
+                }}
+              >
+                {phraseFields(undefined, w)}
+                <label>
+                  {t('Tile language', 'ছবির ভাষা')}
+                  <select name="language" defaultValue={w.language ?? ''}>
+                    <option value="">{t('Follow the board', 'বোর্ডের ভাষা')}</option>
+                    <option value="bn">বাংলা</option>
+                    <option value="en">English</option>
+                  </select>
+                </label>
+                {w.audio && (
+                  <p>
+                    {t(
+                      'Changing the phrase removes its saved recording, so the tile never says the old words.',
+                      'বার্তা বদলালে সংরক্ষিত রেকর্ডিং মুছে যাবে, যাতে ছবিটি পুরোনো কথা না বলে।',
+                    )}
+                  </p>
+                )}
+                <div className="cg-row">
+                  <button className="primary" disabled={busy}>
+                    <Check size={18} />
+                    {t('Save changes', 'পরিবর্তন রাখুন')}
+                  </button>
+                  <button type="button" className="secondary" disabled={busy} onClick={() => setEditing('')}>
+                    {t('Cancel', 'বাতিল')}
+                  </button>
+                </div>
+              </form>
+            ) : (
               <div className="cg-row cg-item" key={w.id}>
-                <Picture icon={w.icon} />
+                <Picture icon={w.icon} photo={w.photo} />
                 <div className="cg-copy">
                   <strong>{w.en}</strong>
                   {w.bn && <p>{w.bn}</p>}
@@ -274,9 +395,25 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                     </p>
                   )}
                 </div>
-                {remove(w.id, t('Remove', 'সরান'), '/word/delete', { id: w.id })}
+                <div className="cg-row">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    aria-label={t('Edit ', 'সম্পাদনা ') + w.en}
+                    onClick={() => {
+                      setConfirm('')
+                      setEditing(w.id)
+                    }}
+                  >
+                    <Pencil size={17} />
+                    {t('Edit', 'সম্পাদনা')}
+                  </button>
+                  {remove(w.id, t('Remove', 'সরান'), '/word/delete', { id: w.id })}
+                </div>
               </div>
             ))}
+          <Favorites state={state} lang={lang} toggle={id=>void save('/favorite',{id},t('Favorites updated.','পছন্দের শব্দ পরিবর্তন হয়েছে।'))}/>
           </>
         )}
         {tab === 'review' && (
@@ -303,11 +440,14 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                   )
                 }}
               >
-                <h3>“{r.attempt}”</h3>
-                <small>{new Date(r.at).toLocaleString(lang)}</small>
+                <div className="cg-row cg-attempt">
+                  <strong>{t('Child’s words', 'শিশুর কথা')}</strong>
+                  <h3>“{r.attempt}”</h3>
+                  <small>{new Date(r.at).toLocaleString(lang)}</small>
+                </div>
                 {phraseFields(r)}
                 <div className="cg-row">
-                  <button disabled={busy} className="primary">
+                  <button disabled={busy} className="primary cg-approve">
                     <Check size={19} />
                     {t('Approve', 'অনুমোদন করুন')}
                   </button>
@@ -319,59 +459,20 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
         )}
         {tab === 'profile' && (
           <>
-            <h2>{t('Practice settings', 'অনুশীলনের সেটিংস')}</h2>
             <p>{warning}</p>
-            <form
-              className="cg-form"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const fields = new FormData(e.currentTarget)
-                void save(
-                  '/profile',
-                  { name: fields.get('name'), goal: Number(fields.get('goal')), mic: fields.has('mic') },
-                  t('Settings saved.', 'সেটিংস সংরক্ষিত হয়েছে।'),
-                )
-              }}
-            >
-              <div className="cg-fields">
-                <label>
-                  {t('Nickname', 'ডাকনাম')}
-                  <input name="name" required defaultValue={state.name} maxLength={40} />
-                </label>
-                <label>
-                  {t('Daily star goal', 'প্রতিদিনের তারার লক্ষ্য')}
-                  <select name="goal" defaultValue={state.goal}>
-                    {Array.from({ length: 10 }, (_, i) => (
-                      <option key={i} value={i + 1}>
-                        {(i + 1).toLocaleString(lang)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <label className="cg-mic">
-                <input type="checkbox" name="mic" defaultChecked={state.mic} />
-                {t('Allow microphone input', 'মাইক্রোফোন ব্যবহারের অনুমতি দিন')}
-              </label>
-              <p>
-                {t(
-                  'When dictation is used, the browser may send audio to an external speech service. LittleVoice does not store recordings.',
-                  'কথা থেকে লেখার সময় ব্রাউজার অডিও বাইরের সেবায় পাঠাতে পারে। লিটলভয়েস কোনো রেকর্ডিং রাখে না।',
-                )}
-              </p>
-              <button disabled={busy} className="primary">
-                {t('Save settings', 'সেটিংস সংরক্ষণ করুন')}
-              </button>
-            </form>
+            <Profiles {...tools}/>
+            <Permissions {...tools}/>
+            <Preferences {...tools}/>
+            <Report {...tools}/>
             <div className="cg-form cg-item">
-              <h3>{t('Reset this profile', 'এই প্রোফাইল মুছুন')}</h3>
-              <p>
-                {t(
-                  'This permanently deletes the PIN, profile, custom words, reviews, activity and saved stories.',
-                  'পিন, প্রোফাইল, নিজস্ব শব্দ, পর্যালোচনা, কার্যক্রম ও সংরক্ষিত গল্প স্থায়ীভাবে মুছে যাবে।',
-                )}
-              </p>
-              {remove('reset', t('Reset profile', 'প্রোফাইল মুছুন'), '/reset', {})}
+              <h3>{t('Delete this child’s data','এই শিশুর তথ্য মুছুন')}</h3>
+              <p>{t('Permanently remove this child, their board, recordings, examples, notes, history, goals and shared access.','শিশুর প্রোফাইল, ছবির বোর্ড, রেকর্ডিং, উদাহরণ, নোট, ইতিহাস, লক্ষ্য ও শেয়ার স্থায়ীভাবে মুছুন।')}</p>
+              {remove('child',t('Delete child','শিশুর তথ্য মুছুন'),'/child/delete',{id:state.childId})}
+            </div>
+            <div className="cg-form cg-item">
+              <h3>{t('Delete account and all children','অ্যাকাউন্ট ও সব শিশুর তথ্য মুছুন')}</h3>
+              <p>{t('This permanently deletes the caregiver PIN and every profile and record in this account.','অভিভাবকের পিন ও এই অ্যাকাউন্টের সব প্রোফাইল ও তথ্য স্থায়ীভাবে মুছে যাবে।')}</p>
+              {remove('reset', t('Delete account', 'অ্যাকাউন্ট মুছুন'), '/reset', {})}
             </div>
           </>
         )}
@@ -392,6 +493,7 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                 <option value={30}>{t('Last 30 days', 'গত ৩০ দিন')}</option>
               </select>
             </div>
+            {!state.consent.history && <p>{t('This session only. Enable practice history in Settings to keep future attempts.','শুধু এই সেশনের জন্য। পরবর্তী অনুশীলন রাখতে সেটিংস থেকে ইতিহাস চালু করুন।')}</p>}
             <div className="cg-columns">
               <div className="cg-chart">
                 {kinds.map(({ kind, title, total }) => (
@@ -422,6 +524,11 @@ export function Caregiver({ lang, state, post, exit, label }: Props) {
                 ))}
               </aside>
             </div>
+            {summary && <div className="cg-form cg-item">
+              <h3>{t('Speech dictionary','কথার অভিধান')}</h3>
+              <p>{summary.entries.toLocaleString(lang)} {t('meanings','অর্থ')} · {summary.examples.toLocaleString(lang)} {t('examples','উদাহরণ')}</p>
+              {state.consent.history && <p>{t('Recent reviews','সাম্প্রতিক পর্যালোচনা')} · {t('Confirmed','নিশ্চিত')} {summary.confirmed.toLocaleString(lang)} · {t('Corrected','সংশোধিত')} {summary.corrected.toLocaleString(lang)} · {t('Rejected','বাতিল')} {summary.rejected.toLocaleString(lang)}</p>}
+            </div>}
             <p>
               {t(
                 'These counts show app use. They do not measure speech development.',

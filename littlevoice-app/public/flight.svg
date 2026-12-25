@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 435">
+  <defs>
+    <linearGradient id="star" x2="0" y2="1">
+      <stop stop-color="#fff8ac"/>
+      <stop offset="1" stop-color="#ffc634"/>
+    </linearGradient>
+    <path id="spark" d="M0-15Q2-3 13 0Q2 2 0 15Q-2 2-13 0Q-2-3 0-15Z"/>
+  </defs>
+  <g stroke="#fffbc0" stroke-width="1.2" fill="url(#star)" stroke-linejoin="round">
+    <path d="M92 10Q95 9 96 12L99 18L106 20Q109 20 107 23L102 29L102 36Q102 39 99 38L92 34L85 36Q82 37 83 34L85 27L81 21Q79 18 83 18L90 17Z"/>
+    <use href="#spark" transform="translate(65 51) scale(.56)"/>
+    <use href="#spark" transform="translate(79 366) rotate(-9)"/>
+    <use href="#spark" transform="translate(101 349) scale(.54)"/>
+  </g>
+  <path fill="none" stroke="#fff" opacity=".8" stroke-linecap="round" stroke-width="2.2" stroke-dasharray="6 8" d="M65 197C14 228 47 292 69 269C99 236 11 236-8 318"/>
+  <path fill="#f6fdff" d="M37 161L116 139L93 194L74 180L62 191L60 172Z"/>
+  <path fill="#8ec7e8" d="M116 139L67 176L62 191L60 172Z"/>
+  <path fill="#67a2d6" d="M67 176L74 180L62 191Z"/>
+  <path fill="#d6efff" d="M116 139L93 194L67 176Z"/>
+</svg>
