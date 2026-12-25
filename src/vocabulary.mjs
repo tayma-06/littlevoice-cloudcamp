@@ -1,5 +1,5 @@
 // Used by the picture board and the server's approval checks.
-/** @type {[string, 'needs'|'feelings'|'social', string, string, string, string, string[]][]} */
+/** @type {[string, 'needs'|'feelings'|'social'|'people'|'places'|'actions'|'food'|'drinks'|'choices'|'health', string, string, string, string, string[]][]} */
 const essentials = [
   [
     'water',
@@ -77,6 +77,30 @@ const essentials = [
   ['excited', 'feelings', 'Excited', 'আনন্দ', 'I feel excited', 'আমার খুব আনন্দ হচ্ছে', ['i am excited', 'মজা']],
   ['angry', 'feelings', 'Angry', 'রাগ', 'I feel angry', 'আমার রাগ হচ্ছে', ['i am mad', 'angry', 'রাগ হচ্ছে']],
   ['scared', 'feelings', 'Scared', 'ভয়', 'I feel scared', 'আমার ভয় লাগছে', ['afraid', 'ভয় লাগছে']],
+  ['finished','choices','Finished','শেষ','I’m finished','আমার শেষ হয়েছে',['done','all done']],
+  ['hurt','health','Hurt','ব্যথা','It hurts','আমার ব্যথা করছে',['pain','ব্যথা করছে']],
+  ['other','choices','Something else','অন্য কিছু','I mean something else','আমি অন্য কিছু বলতে চাই',['different']],
+  ['me','people','I','আমি','I','আমি',['me']],
+  ['want','actions','Want','চাই','want','চাই',['want']],
+  ['mom','people','Mum','মা','Mum','মা',['আম্মু','mama']],
+  ['dad','people','Dad','বাবা','Dad','বাবা',['আব্বু','papa']],
+  ['friend','people','Friend','বন্ধু','My friend','আমার বন্ধু',['friend']],
+  ['school','places','School','স্কুল','School','স্কুল',['বিদ্যালয়']],
+  ['outside','places','Outside','বাইরে','I want to go outside','আমি বাইরে যেতে চাই',['go outside','বাইরে যাব']],
+  ['park','places','Park','পার্ক','Park','পার্ক',['park']],
+  ['rice','food','Rice','ভাত','Rice','ভাত',['rice']],
+  ['fish','food','Fish','মাছ','Fish','মাছ',['fish']],
+  ['banana','food','Banana','কলা','Banana','কলা',['banana']],
+  ['mango','food','Mango','আম','Mango','আম',['mango']],
+  ['juice','drinks','Juice','ফলের রস','Juice','ফলের রস',['জুস']],
+  ['thirsty','drinks','Thirsty','পিপাসা','I’m thirsty','আমার পিপাসা লেগেছে',['thirsty','তেষ্টা']],
+  ['go','actions','Go','যাই','Let’s go','চলো যাই',['go']],
+  ['wait','actions','Wait','অপেক্ষা','Please wait','একটু অপেক্ষা করো',['wait']],
+  ['turn','actions','My turn','আমার পালা','My turn','আমার পালা',['my turn']],
+  ['space','actions','Space','একটু দূরে','I need space','একটু দূরে থাকো',['space']],
+  ['sick','health','Sick','অসুস্থ','I feel sick','আমার শরীর খারাপ লাগছে',['sick']],
+  ['doctor','health','Doctor','ডাক্তার','I need a doctor','আমার ডাক্তার লাগবে',['doctor']],
+  ['loud','health','Too loud','বেশি শব্দ','It’s too loud','অনেক শব্দ হচ্ছে',['too loud']],
 ]
 
 export const baseWords = essentials.map(([id, category, enTitle, bnTitle, en, bn, hints]) => ({

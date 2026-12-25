@@ -1,8 +1,20 @@
 # Illustration sources
 
-All illustrations were created for LittleVoice using the built-in image generation tool. The application serves the optimized WebP files directly from [public](../public). The square and landscape sheets were split into individual assets with Sharp. The [logo](../public/logo.svg) is an original SVG.
+The built-in image generation tool created the painted illustrations for LittleVoice. Sharp converted them to WebP and split the illustration sheets into individual pictures. The app serves these files from [public](../public). The [wordmark](../public/wordmark.svg), [paper planes and stars](../public/flight.svg) and [favicon](../public/logo.svg) are original SVGs.
 
-## Welcome scene
+## Home banner
+
+[meadow.webp](../public/meadow.webp)
+
+Use case: illustration-story. Asset type: full bleed very WIDE 3:1 panoramic children's book painted banner for a kids' app. Single continuous landscape illustration. No UI. A luminous morning sky gradient of clear light cyan blue fading to warm cream at the horizon over low gently rolling grassy lime hills with daisies. Composition for a VERY wide horizontal crop: leave the LEFT HALF entirely empty pale sky with only low green hill at the bottom, for future content. On the RIGHT HALF only, an adorable joyful small orange fox cub with a fluffy white-tipped curled tail, white cheeks and tummy, round black eyes, rosy pink cheeks, open happy smile, wearing a teal bandana, skipping joyfully toward viewer with open arms and raised paw. Show the entire fox including feet; its face is centered at 74% canvas width, 45% height, its ears begin 15% down from top, feet at 84% height. To its left at 59% width a much smaller blushing pink bunny in a patch of colorful garden flowers, looking up at a yellow butterfly with a looping white trail. To its right a happy tiny green frog on a stone beneath the canopy of a beautiful large leafy round green tree hugging the far right edge. A couple of floating colorful musical notes and small yellow sparkles near fox. Warm white puffy clouds in background near right half. Simplified round forms, clean expressive silhouettes, soft thin colored outlines, gentle gouache shading and light colored pencil grain, vibrant joyful colors, luminous polished premium children's picture-book illustration. Balance with plenty of clear sky on left. Keep all faces in middle 60% of image height. Edge-to-edge. No words, letters, text, numbers, logos, layouts, user interface, borders or frames.
+
+## App background
+
+[sky.webp](../public/sky.webp)
+
+Use case: illustration-story. Asset type: 16:10 wide landscape wallpaper, purely decorative border scene for a children's app. Calm clear bright blue sky taking up nearly all canvas. Very simple smooth luminous sky gradient from saturated sky blue at top through light cyan blue to very pale aqua at bottom with faint soft sunbeams streaming diagonally from the top right corner. One small puffy white cloud peeking partially into the canvas at the extreme upper left edge and one at the extreme upper right edge. A low row of fluffy white cumulus clouds softly rising behind gently rolling spring green grassy hills at the very bottom edge of frame. Bottom 10% of image is green grass. Two larger white daisies, small pink blossoms and green leaves growing out of the bottom left corner. Two delightful little red mushrooms with white spots with leaves and tiny yellow flowers on the bottom RIGHT corner. All flowers, foliage and mushrooms must be very small and confined to the very bottom corners. Mostly empty blue sky. The entire middle 80% of this image is completely clear blank smooth blue gradient sky for UI, nothing else. Style: colorful whimsical rounded children's picture book art with gentle painterly shading and clean soft edges. Simple, joyful, fresh summer morning. No stars, no sun disc, no trees, no animals, no birds, no characters, no buildings, no hills above bottom 10%, no text, no letters, no buttons, no borders, no UI.
+
+## Original welcome scene
 
 [welcome.webp](../public/welcome.webp)
 
