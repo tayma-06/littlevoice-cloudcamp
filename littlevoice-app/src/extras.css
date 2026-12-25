@@ -1,0 +1,386 @@
+.camera-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 460px);
+  aspect-ratio: 4/3;
+  margin: 12px auto;
+  overflow: hidden;
+  border: 4px solid #fff;
+  border-radius: 24px;
+  background: #d5f0f7;
+  color: var(--tone);
+  box-shadow: var(--shadow);
+}
+.camera-view[hidden] {
+  display: none;
+}
+.camera-view video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.camera-view[data-on='false'] video {
+  visibility: hidden;
+}
+.camera-view.mirror {
+  width: min(100%, 230px);
+  margin: 0;
+}
+.camera-view.mirror video {
+  transform: scaleX(-1);
+}
+.explorer {
+  text-align: center;
+}
+.explorer :is(h2, h3, p) {
+  margin-block: 8px;
+}
+.explorer .act-actions,
+.mouth-guide .act-actions,
+.companion .act-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.found-thing > span {
+  font-size: clamp(76px, 12vw, 120px);
+  line-height: 1.25;
+}
+.color-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.color-options .word {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  min-height: 92px;
+}
+.color-options .word > span {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #37576e;
+}
+.color-options [aria-pressed='true'] {
+  outline: 4px solid var(--purple);
+  outline-offset: 2px;
+}
+.explorer .game-picture {
+  font-size: 58px;
+  line-height: 1.3;
+}
+
+.mouth-guide {
+  padding: 14px;
+  border-radius: 22px;
+  border: 2px solid #ae86e9;
+  background: #fff;
+  margin-block: 12px;
+}
+.mouth-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.mouth-picture {
+  width: min(100%, 230px);
+  height: auto;
+  border-radius: 18px;
+  background: #e8f6ff;
+}
+.mouth-jaw {
+  transform: translateY(var(--jaw));
+}
+.mouth-lip {
+  transform: translate(var(--lip-in), var(--lip));
+}
+.tongue-rest {
+  opacity: 0;
+}
+.mouth-picture[data-playing='true'] .mouth-jaw {
+  animation: mouth-jaw 2.4s ease-in-out infinite;
+}
+.mouth-picture[data-playing='true'] .mouth-lip {
+  animation: mouth-lip 2.4s ease-in-out infinite;
+}
+.mouth-picture[data-playing='true'] .tongue-rest {
+  animation: tongue-rest 2.4s ease-in-out infinite;
+}
+.mouth-picture[data-playing='true'] .tongue-target {
+  animation: tongue-target 2.4s ease-in-out infinite;
+}
+.mouth-picture[data-slow='true'] * {
+  animation-duration: 5s !important;
+}
+@keyframes mouth-jaw {
+  0%,
+  15%,
+  100% {
+    transform: translateY(3px);
+  }
+  45%,
+  75% {
+    transform: translateY(var(--jaw));
+  }
+}
+@keyframes mouth-lip {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  45%,
+  75% {
+    transform: translate(var(--lip-in), var(--lip));
+  }
+}
+@keyframes tongue-rest {
+  0%,
+  15%,
+  100% {
+    opacity: 1;
+  }
+  40%,
+  78% {
+    opacity: 0;
+  }
+}
+@keyframes tongue-target {
+  0%,
+  15%,
+  100% {
+    opacity: 0;
+  }
+  40%,
+  78% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mouth-picture *,
+  .friend-body {
+    animation: none !important;
+  }
+}
+
+.companion {
+  text-align: center;
+  margin: 18px 0;
+  display: grid;
+  gap: 16px;
+}
+.friend-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 270px;
+  overflow: hidden;
+  border: 4px solid #fff;
+  border-radius: 26px;
+  background: linear-gradient(#a6e3ff 58%, #8ed672 58%);
+  box-shadow: var(--shadow);
+}
+.friend-scene[data-scene='garden'] {
+  background: linear-gradient(#ffe3ef 58%, #7fcf7a 58%);
+}
+.friend-scene[data-scene='kitchen'] {
+  background: linear-gradient(#fff0c9 62%, #dba66f 62%);
+}
+.friend-scene[data-scene='market'] {
+  background: linear-gradient(#ffe0c2 62%, #d9c6a8 62%);
+}
+.friend-scene[data-scene='sea'] {
+  background: linear-gradient(#63c8ef, #1f7fc0 80%, #ecd9a0 80%);
+}
+.friend-scene i {
+  font-style: normal;
+}
+.scene-props i {
+  position: absolute;
+  font-size: clamp(38px, 7vw, 68px);
+  bottom: 12%;
+}
+.scene-props i:first-child {
+  left: 5%;
+}
+.scene-props i:nth-child(2) {
+  right: 5%;
+}
+.scene-props i:nth-child(3) {
+  right: 7%;
+  bottom: auto;
+  top: 10%;
+}
+.scene-stickers {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  font-size: clamp(18px, 3vw, 28px);
+  gap: 2px;
+  width: min(38%, 200px);
+}
+.friend-body {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: none;
+  margin-top: 34px;
+}
+.friend-body img {
+  display: block;
+  width: clamp(130px, 22vw, 176px);
+  border-radius: 50%;
+  border: 5px solid #fff;
+  box-shadow: var(--shadow);
+}
+.friend-outfit {
+  position: absolute;
+  left: 50%;
+  top: -34px;
+  transform: translateX(-50%);
+  font-size: 58px;
+  line-height: 1;
+}
+.friend-outfit[data-outfit='glasses'] {
+  top: 24%;
+}
+.friend-outfit[data-outfit='bow'] {
+  top: -20px;
+}
+.friend-body[data-mood='dance'] {
+  animation: friend-dance 0.6s ease-in-out 5;
+}
+.friend-body:is([data-mood='hello'], [data-mood='snack']) {
+  animation: friend-hop 0.5s ease-out 2;
+}
+.friend-body[data-mood='rest'] {
+  transform: rotate(-9deg);
+}
+@keyframes friend-dance {
+  25% {
+    transform: rotate(-9deg);
+  }
+  75% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes friend-hop {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+.friend-says {
+  min-height: 34px;
+  margin: 6px 0 8px;
+  padding: 2px 16px;
+  border-radius: 18px;
+  background: #fff;
+  font-weight: 850;
+}
+.friend-says:empty {
+  visibility: hidden;
+}
+.friend-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.friend-choices button {
+  display: grid;
+  justify-items: center;
+  min-width: 88px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 3px solid #a8d6f7;
+  border-radius: 18px;
+  font-weight: 850;
+}
+.friend-choices button[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: #eee4ff;
+  color: var(--purple);
+}
+.friend-choices :is(img, span) {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 38px;
+  line-height: 52px;
+}
+
+.sign-dialog video {
+  width: 100%;
+  max-height: 46vh;
+  border-radius: 18px;
+  background: #123;
+}
+
+.care-caseload {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.care-caseload button {
+  text-align: left;
+  padding: 12px 16px;
+  border-radius: 18px;
+  border: 2px solid #ebcb87;
+  background: #fffdf7;
+}
+.care-caseload button[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: #f3eaff;
+}
+.care-caseload small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+.admin-line {
+  display: grid;
+  gap: 10px;
+}
+.admin-guides {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.admin-guides video {
+  width: 100%;
+  border-radius: 16px;
+  background: #123;
+}
+.admin-stats {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.admin-stats strong {
+  display: block;
+  font-size: 30px;
+  color: var(--purple);
+}
+@media (max-width: 620px) {
+  .color-options {
+    gap: 8px;
+  }
+  .friend-choices {
+    gap: 7px;
+  }
+  .friend-choices button {
+    min-width: 72px;
+    padding: 6px;
+    font-size: 15px;
+  }
+}

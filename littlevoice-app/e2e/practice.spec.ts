@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test'
 
+test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('lv-lang','en'))})
+
 test('customize, read, save and reopen an illustrated story', async ({ page }) => {
+  const {consent}=await (await page.request.get('/api/state')).json()
+  await page.request.post('/api/unlock',{data:{pin:'1234'}})
+  await page.request.post('/api/consent',{data:{...consent,history:true}})
+  await page.request.post('/api/lock',{data:{}})
   await page.goto('/#story')
   await page.getByRole('button', { name: 'Bunny' }).click()
   await page.getByRole('button', { name: 'Beach' }).click()

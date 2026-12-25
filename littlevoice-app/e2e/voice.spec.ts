@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 
+test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('lv-lang','en'))})
+
 test('home, quick messages, board editing, speech, localization and stars', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Water', exact: true }).click()
@@ -26,9 +28,13 @@ test('home, quick messages, board editing, speech, localization and stars', asyn
 
 test('matching never speaks before confirmation and can be rejected', async ({ page }) => {
   await page.addInitScript(() => {
+    // A native utterance requires a genuine platform voice object. Mock the pair.
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class {
+      constructor(public text:string) {}
+    }})
     Object.defineProperty(window, 'speechSynthesis', {
       value: {
-        getVoices: () => [],
+        getVoices: () => [{lang:'en-US',localService:true}],
         cancel: () => {},
         speak: (s: { text: string }) => sessionStorage.setItem('speech', s.text),
       },
@@ -66,6 +72,36 @@ test('one multi-picture message earns one star and reports both words', async ({
   await expect(page.locator('.cg-aside')).toContainText('Water')
   await expect(page.locator('.cg-aside')).toContainText('Food')
   await expect(page.locator('.cg-bar[data-kind=talk] strong')).toHaveText('1')
+})
+
+test('all quick words are visible above navigation in both languages', async ({ page }) => {
+  await page.goto('/')
+  const words = page.locator('.quick .word')
+  await expect(words).toHaveCount(8)
+  for (const language of ['en', 'bn']) {
+    if (language === 'bn') {
+      await page.locator('.lang-btn').click()
+      await page.locator('.lang-list [lang=bn]').click()
+    }
+    await expect(page.locator('html')).toHaveAttribute('lang', language)
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [
+      [390, 844],
+      [768, 1024],
+      [1280, 720],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const covered = await words.evaluateAll((buttons) =>
+        buttons
+          .filter((button) => {
+            const { x, bottom, width } = button.getBoundingClientRect()
+            return !button.contains(document.elementFromPoint(x + width / 2, bottom - 3))
+          })
+          .map((button) => button.textContent),
+      )
+      expect(covered, language + ' at ' + width).toEqual([])
+    }
+  }
 })
 
 test('mobile and desktop layouts fit the viewport', async ({ page }) => {

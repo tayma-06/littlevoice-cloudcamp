@@ -1,39 +1,40 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
+  CalendarCheck,
+  Gamepad2,
+  WifiOff,
   Check,
   ChevronDown,
-  ChevronRight,
   Globe2,
-  Grid2X2,
   House,
+  LockKeyhole,
   MessageCircleMore,
+  Mic,
   Sparkles,
   Star,
-  UserRound,
   Volume2,
   X,
 } from 'lucide-react'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/noto-sans-bengali'
 import './style.css'
-import {
-  localRead,
-  localSave,
-  request,
-  type Lang,
-  type Post,
-  type RecordEvent,
-  type State,
-  type Usage,
-} from './api'
+import './home.css'
+import { localRead,localSave,type Lang,type AttemptDetail, type Signal, type Usage } from './api'
+import {useSession} from './useSession'
 import { Picture, tiles, title, type Tile } from './words'
 import { readAloud, stopSpeech } from './speech'
 import { Board, Understand } from './Talk'
 import { Activities } from './Activities'
 import { Caregiver } from './Caregiver'
+import { Companion, friends } from './Companion'
+import './access.css'
+import './extras.css'
+
+const Admin = lazy(() => import('./Admin'))
 
 const activities = [
   ['talk', 'Understand Me', 'আমাকে বোঝো', 'Find the words to say', 'কথা খুঁজে নাও'],
@@ -41,13 +42,20 @@ const activities = [
   ['story', 'Tell a Story', 'গল্প বলি', 'Create your own tale', 'নিজের গল্প বানাও'],
   ['adventure', 'Everyday Adventures', 'রোজকার অভিযান', 'Practice daily routines', 'রোজকার কাজ শিখি'],
 ] as const
-const starKinds = new Set<Usage['kind']>(['talk', 'play', 'story', 'adventure', 'confirmed'])
 const sections = [
   ['home', 'Home', 'হোম', House],
-  ['words', 'My words', 'আমার শব্দ', Grid2X2],
+  ['words', 'My words', 'আমার শব্দ', MessageCircleMore],
   ['stars', 'My stars', 'আমার তারা', Star],
-  ['caregiver', 'Caregiver', 'অভিভাবক', UserRound],
+  ['caregiver', 'Caregiver', 'অভিভাবক', LockKeyhole],
+  ['admin', 'Administrator', 'প্রশাসক', LockKeyhole],
 ] as const
+const navigation = [
+  sections[0],sections[1],
+  ['play','Play','খেলি',Gamepad2],
+  ['story','Stories','গল্প',BookOpen],
+  ['adventure','Routine','রুটিন',CalendarCheck],
+] as const
+const starKinds = new Set<Usage['kind']>(['talk', 'play', 'story', 'adventure', 'confirmed'])
 type Page = (typeof activities)[number][0] | (typeof sections)[number][0]
 function pageFromHash(): Page {
   const value = location.hash.slice(1)
@@ -81,9 +89,17 @@ function Language({ lang, choose }: { lang: Lang; choose: (value: Lang) => void 
         }
       }}
     >
-      <button className="lang-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        className="lang-btn"
+        aria-label={lang === 'bn' ? 'বাংলা' : 'English'}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <Globe2 size={20} />
         {lang === 'bn' ? 'বাংলা' : 'English'}
+        <span className="alt-lang" aria-hidden="true">
+          {lang === 'bn' ? '/ English' : '/ বাংলা'}
+        </span>
         <ChevronDown size={16} />
       </button>
       {open && (
@@ -171,38 +187,18 @@ function QuickDialog({
 
 function App() {
   const [page, setPage] = useState<Page>(pageFromHash)
-  const [lang, setLang] = useState<Lang>(localRead('lv-lang') === 'bn' ? 'bn' : 'en')
-  const [state, setState] = useState<State>()
-  const [failed, setFailed] = useState(false)
+  const {state,post,lang,choose}=useSession()
   const [toast, setToast] = useState('')
   const [quick, setQuick] = useState<Tile>()
   const [initial, setInitial] = useState<Tile>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const queue = useRef(Promise.resolve<unknown>(null))
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
   function notify(message: string) {
     clearTimeout(timer.current)
     setToast(message)
     timer.current = setTimeout(() => setToast(''), 3500)
   }
-  const post = useCallback<Post>((path, data = {}) => {
-    const next = queue.current
-      .then(() => request<State>(path, data))
-      .then((s) => {
-        if (path === '/reset') localSave('lv-stories', '[]')
-        setState(s)
-        return s
-      })
-    queue.current = next.catch(() => {})
-    return next
-  }, [])
   useEffect(() => {
-    request<State>('/state')
-      .then((s) => {
-        if (s.unlocked) return post('/lock')
-        setState(s)
-      })
-      .catch(() => setFailed(true))
     window.speechSynthesis?.getVoices()
     const change = () => {
       const next = pageFromHash()
@@ -217,6 +213,20 @@ function App() {
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [post])
+  useEffect(()=>{
+    if(!state?.preferences.reminder || page!=='home') return
+    const check=()=>{
+      const now=new Date()
+      const key='lv-reminder:'+state.childId
+      if(now.toTimeString().slice(0,5)>=state.preferences.reminder && localRead(key)!==now.toDateString() && !document.hidden){
+        notify(t('Would you like to practice together?', 'একসাথে একটু অনুশীলন করবে?'))
+        localSave(key,now.toDateString())
+      }
+    }
+    check()
+    const id=setInterval(check,30_000)
+    return ()=>clearInterval(id)
+  },[state?.preferences.reminder,state?.childId,lang,page])
   useEffect(() => {
     if (page !== 'caregiver') return
     return () => {
@@ -246,50 +256,49 @@ function App() {
   function go(dest: Page) {
     location.hash = dest
   }
-  function speak(text: string) {
+  function speak(text: string,parts?:{text:string;audio?:string}[]) {
     readAloud(text, lang, () =>
       notify(
         t(
           'No matching voice available. You can show the message instead.',
           'এই ভাষার কণ্ঠ পাওয়া যায়নি। লেখাটি দেখাতে পারো।',
         ),
-      ),
+      ),parts
     )
   }
-  const record: RecordEvent = (kind, word, detail) => {
-    void post('/event', { kind, word, ...detail }).catch(() =>
+  function record(kind: Usage['kind'], word?: Usage['word'],detail?:AttemptDetail,signal?:Signal) {
+    void post('/event', { kind, word,detail,...signal }).catch(() =>
       notify(t('Couldn’t save this activity.', 'কাজটি সংরক্ষণ করা যায়নি।')),
     )
   }
   if (!state)
     return (
       <div className="loading" role="status">
-        <img src="/logo.svg" width="58" alt="LittleVoice" />
-        {failed ? (
-          <>
-            <p>{t('LittleVoice can’t reach the local server.', 'স্থানীয় সার্ভারে সংযোগ করা যাচ্ছে না।')}</p>
-            <button className="primary" onClick={() => location.reload()}>
-              {t('Retry', 'আবার চেষ্টা')}
-            </button>
-          </>
-        ) : (
-          <p>{t('Getting ready…', 'প্রস্তুত হচ্ছে…')}</p>
-        )}
+        <img src="/wordmark.svg" width="240" alt="LittleVoice" />
+        <p>{t('Getting ready…', 'প্রস্তুত হচ্ছে…')}</p>
       </div>
     )
   const words = tiles(state.words)
   const name = lang === 'bn' && state.name === 'Rumi' ? 'রুমি' : state.name
   const count = (n: number) => n.toLocaleString(lang)
-  const today = state.events.filter(
-    (e) => starKinds.has(e.kind) && new Date(e.at).toDateString() === new Date().toDateString(),
-  )
-  const props = { lang, words, speak, record, learning: state.learning }
+  const stars = state.events.filter((e) => starKinds.has(e.kind))
+  const date = new Date().toDateString()
+  const today = stars.filter((e) => new Date(e.at).toDateString() === date)
+  const props = { lang, words, speak, record }
+  const planPage=state.plan && (['adventure','story'].includes(state.plan.activity)?state.plan.activity:'play')
+  const companion=Math.max(0,friends.findIndex(([id])=>id===state.friend))
+  const resting=(id:string)=>state.content.off.includes(id)
+  const planned=state.plan && activities.find(([id])=>id===planPage)
+  // Today's approved plan already has its own badge, so a second suggestion would compete with it.
+  const picked=!state.plan && state.learning.interests.some(item=>item.choice!=='hidden')
+    ? state.learning.recommendations.find(({activity})=>!resting(activity)) : undefined
   const label = (id: string) => {
     const w = words.find((w) => w.id === id)
     return w ? title(w, lang) : t('Removed word', 'মুছে ফেলা শব্দ')
   }
   return (
     <>
+      <div className="sky" aria-hidden="true" />
       <a
         className="skip"
         href="#main"
@@ -303,13 +312,10 @@ function App() {
       <header className="app-header">
         <div className="shell topbar">
           <a className="brand" href="#home" aria-label="LittleVoice">
-            <img src="/logo.svg" alt="" />
-            <span>
-              Little<b>Voice</b>
-            </span>
+            <img src="/wordmark.svg" alt="" />
           </a>
           <nav aria-label={t('Main', 'মূল মেনু')}>
-            {sections.slice(0, 3).map(([id, en, bn, Icon]) => (
+            {navigation.map(([id, en, bn, Icon]) => (
               <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}>
                 <Icon size={21} />
                 {t(en, bn)}
@@ -317,27 +323,22 @@ function App() {
             ))}
           </nav>
           <div className="tools">
-            <Language
-              lang={lang}
-              choose={(l) => {
-                stopSpeech()
-                localSave('lv-lang', l)
-                setLang(l)
-              }}
-            />
+            <a className="stars-link" href="#stars" aria-label={t('My stars','আমার তারা')} aria-current={page==='stars'?'page':undefined}><StarIcon/><span>{count(stars.length)}</span></a>
+            <Language lang={lang} choose={choose} />
             <a
               className="parent-btn"
               href="#caregiver"
               aria-current={page === 'caregiver' ? 'page' : undefined}
-              aria-label={t('Caregiver', 'অভিভাবক')}
+              aria-label={t('Caregiver Area', 'অভিভাবক')}
             >
-              <UserRound size={20} />
-              <span>{t('Caregiver', 'অভিভাবক')}</span>
+              <LockKeyhole size={19} />
+              <span>{t('Caregiver Area', 'অভিভাবক')}</span>
             </a>
           </div>
         </div>
       </header>
-      <main className="shell" tabIndex={-1} id="main">
+      <main className="shell" tabIndex={-1} id="main" data-page={page} key={state.childId}>
+        {state.offline && <div className="offline" role="status"><WifiOff size={18}/>{t('Offline · pictures and activities are ready','অফলাইন · ছবি ও খেলা চালু আছে')} <button className="link-btn" onClick={()=>void post('/state')}>{t('Retry','আবার চেষ্টা')}</button></div>}
         {page !== 'home' && (
           <div className="page-heading">
             <button
@@ -352,59 +353,46 @@ function App() {
         )}
         {page === 'home' && (
           <>
-            <section className="welcome">
+            <section className="welcome" data-friend={state.friend}>
+              {companion!==0 && <img className="other-friend" src={'/scene-'+(companion*3)+'.webp'} alt={t(friends[companion][1],friends[companion][2])}/>}
               <div className="welcome-copy">
                 <h1>
-                  {t('Hello, ', 'হ্যালো, ')}
-                  {name}!
-                  <svg viewBox="0 0 40 40" aria-hidden="true">
-                    <path
-                      d="M8 17 11 5M18 23 31 11M24 33 36 31"
-                      stroke="#ffac26"
-                      strokeWidth="5.4"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+                  <span className="greeting">
+                    <span aria-hidden="true">👋</span>
+                    <span>
+                      {t('Hello, ', 'হ্যালো, ')}
+                      {name}!
+                    </span>
+                  </span>
+                  {t('What would you like', 'আজ তুমি কী')} <br />
+                  {t('to do today?', 'করতে চাও?')}
                 </h1>
-                <p>{t('What would you like to do today?', 'আজ তুমি কী করতে চাও?')}</p>
-                <button className="primary lets-talk" onClick={() => go('words')}>
-                  <MessageCircleMore size={24} />
-                  {t('Let’s talk', 'চলো কথা বলি')}
+                <button className="lets-talk" onClick={() => go('words')}>
+                  <Mic size={25} />
+                  {t('Let’s talk!', 'চলো কথা বলি!')}
+                  <ArrowRight size={24} strokeWidth={3} />
                 </button>
               </div>
             </section>
-            {state.learning.recommendations.length > 0 && (
-              <section className="picked panel">
-                <Sparkles size={30} aria-hidden="true" />
-                <div>
-                  <h2>
-                    {t('Picked for ' + name, name + 'র জন্য বেছে নেওয়া')}
-                    {state.learning.model && (
-                      <small>
-                        {t(' · shaped by the local model', ' · স্থানীয় মডেলের সাহায্যে')}
-                      </small>
-                    )}
-                  </h2>
-                  <p>{t(...state.learning.recommendations[0].reason)}</p>
-                </div>
-                <button className="primary" onClick={() => go(state.learning.recommendations[0].activity)}>
-                  {t(...state.learning.recommendations[0].label)}
-                  <ArrowRight size={19} />
-                </button>
-              </section>
-            )}
             <section>
               <div className="section-top">
-                <h2>{t('Choose an activity', 'একটি কাজ বেছে নাও')}</h2>
+                <h2>
+                  {t('Choose an activity', 'একটি কাজ বেছে নাও')} <Sparkles aria-hidden="true" />
+                </h2>
                 <button className="today" onClick={() => go('stars')}>
                   <StarIcon size={20} />
-                  {count(today.length)} {t(today.length === 1 ? 'star today' : 'stars today', 'টি তারা আজ')}
+                  {lang === 'bn'
+                    ? 'আজ ' + count(today.length) + 'টি তারা'
+                    : count(today.length) + (today.length === 1 ? ' star today' : ' stars today')}
                 </button>
               </div>
               <div className="activity-grid">
-                {activities.map(([id, en, bn, desc, descBn]) => (
+                {activities.filter(([id])=>!resting(id)).map(([id, en, bn, desc, descBn]) => (
                   <a key={id} href={'#' + id} className={'activity-card ' + id}>
-                    <img src={'/' + id + '.webp'} alt="" draggable={false} />
+                    {planPage===id && <span className="recommended"><StarIcon size={15}/>{t('Today’s plan','আজকের কাজ')}</span>}
+                    <div className="activity-art">
+                      <img src={'/' + id + '.webp'} alt="" draggable={false} />
+                    </div>
                     <div className="activity-copy">
                       <h3>{t(en, bn)}</h3>
                       <p>{t(desc, descBn)}</p>
@@ -416,12 +404,27 @@ function App() {
                 ))}
               </div>
             </section>
+            {picked && (
+              <section className="picked panel">
+                <Sparkles size={30} aria-hidden="true" />
+                <div>
+                  <h2>{t('Picked for ' + name, name + 'র জন্য বেছে নেওয়া')}</h2>
+                  <p>{t(...picked.reason)}</p>
+                </div>
+                <button className="primary" onClick={() => go(picked.activity)}>
+                  {t(...picked.label)}
+                  <ArrowRight size={19} />
+                </button>
+              </section>
+            )}
             <section className="quick">
               <div className="section-top">
-                <h2>{t('Quick words', 'দরকারি শব্দ')}</h2>
+                <h2>
+                  {t('Quick words', 'দরকারি শব্দ')} <Volume2 aria-hidden="true" />
+                </h2>
                 <a className="link-btn" href="#words">
                   {t('See all words', 'সব শব্দ')}
-                  <ChevronRight size={19} />
+                  <ArrowRight size={18} />
                 </a>
               </div>
               <div className="word-grid">
@@ -435,9 +438,11 @@ function App() {
             </section>
           </>
         )}
-        {page === 'words' && <Board {...props} initial={initial} change={() => go('talk')} />}
-        {page === 'talk' && <Understand {...props} mic={state.mic} post={post} change={() => go('words')} />}
-        {(page === 'play' || page === 'story' || page === 'adventure') && (
+        {page === 'words' && <Board {...props} favorites={state.favorites} signs={state.content.signs} initial={initial} change={() => go('talk')} />}
+        {page === 'talk' && <Understand {...props} mic={state.consent.record} post={post} change={() => go('words')} />}
+        {resting(page) && <div className="panel"><h2>{t('This activity is resting. Pick another one.','এই কাজটি এখন বন্ধ আছে। অন্য একটি বেছে নাও।')}</h2></div>}
+        {page === 'admin' && <Suspense fallback={<p role="status">{t('Getting ready…','প্রস্তুত হচ্ছে…')}</p>}><Admin lang={lang}/></Suspense>}
+        {(page === 'play' || page === 'story' || page === 'adventure') && !resting(page) && (
           <Activities
             key={page}
             mode={page}
@@ -445,13 +450,23 @@ function App() {
             name={name}
             words={words}
             speak={speak}
-            record={record}
-            learning={state.learning}
-            onComplete={() => record(page)}
+            state={state}
+            post={post}
+            observe={(kind, { word, ...signal }) => record(kind, word, undefined, signal)}
+            onComplete={(detail) => record(page,undefined,detail)}
           />
         )}
         {page === 'caregiver' && (
-          <Caregiver lang={lang} state={state} post={post} exit={() => go('home')} label={label} />
+          <Caregiver
+            speak={speak}
+            lang={lang}
+            state={state}
+            post={post}
+            exit={() => go('home')}
+            label={label}
+            name={name}
+            stars={today.length}
+          />
         )}
         {page === 'stars' && (
           <>
@@ -480,6 +495,9 @@ function App() {
                 )}
               </p>
             </section>
+            <Companion lang={lang} state={state} post={post} today={today.length} speak={speak}
+              fail={()=>notify(t('Reconnect to change your friend','বন্ধু বদলাতে আবার সংযোগ করো'))}
+              suggestion={planned?{href:'#'+planned[0],label:t(planned[1],planned[2])}:undefined}/>
             <div className="section-top">
               <h2>{t('My day', 'আমার দিন')}</h2>
             </div>

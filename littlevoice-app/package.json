@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "concurrently -k \"node server/index.mjs\" \"vite\"",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "start": "node server/index.mjs",
     "test": "node --test server/*.test.mjs tests/*.test.mjs",
     "test:e2e": "playwright test"
@@ -16,6 +16,11 @@
   "dependencies": {
     "@fontsource-variable/noto-sans-bengali": "^5.2.6",
     "@fontsource-variable/nunito": "^5.2.6",
+    "@tensorflow-models/coco-ssd": "2.2.3",
+    "@tensorflow/tfjs-backend-cpu": "4.22.0",
+    "@tensorflow/tfjs-backend-webgl": "4.22.0",
+    "@tensorflow/tfjs-converter": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0",
     "lucide-react": "^0.562.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

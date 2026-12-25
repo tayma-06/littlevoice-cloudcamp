@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 
+test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('lv-lang','en'))})
+
 test('a pending phrase becomes available only after caregiver review', async ({ page }) => {
   await page.goto('/#talk')
   const btn = (name: string) => page.getByRole('button', { name, exact: true })
@@ -22,7 +24,7 @@ test('a pending phrase becomes available only after caregiver review', async ({ 
   await btn('Approve').click()
   await expect(btn('Reviews (0)')).toBeVisible()
   await btn('Settings').click()
-  await page.getByLabel('Nickname').fill('Mina')
+  await page.getByLabel('Nickname',{exact:true}).fill('Mina')
   await page.getByLabel('Daily star goal').selectOption('5')
   await btn('Save settings').click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
@@ -40,11 +42,18 @@ test('a pending phrase becomes available only after caregiver review', async ({ 
   await expect(page.locator('.cg-bar[data-kind=confirmed] strong')).toHaveText('1')
   await btn('Vocabulary').click()
   await expect(page.locator('.cg-copy')).toContainText('আমি বিস্কুট চাই')
+  await btn('Edit I want a cookie').click()
+  const editor = page.getByRole('form', { name: 'Edit I want a cookie' })
+  await expect(editor.getByLabel('Bangla (optional)')).toHaveValue('আমি বিস্কুট চাই')
+  await editor.getByLabel('Phrase', { exact: true }).fill('I want a biscuit')
+  await btn('Save changes').click()
+  await expect(page.getByText('Word updated.')).toBeVisible()
+  await expect(btn('Edit I want a biscuit')).toBeVisible()
   await btn('Remove').click()
   await btn('Confirm · Remove').click()
   await expect(page.getByText('Approved words · 0')).toBeVisible()
   await btn('Settings').click()
-  await btn('Reset profile').click()
-  await btn('Confirm · Reset profile').click()
+  await btn('Delete account').click()
+  await btn('Confirm · Delete account').click()
   await expect(page.locator('h1')).toContainText('Rumi')
 })

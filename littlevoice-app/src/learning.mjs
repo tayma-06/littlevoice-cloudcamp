@@ -88,6 +88,7 @@ const skills = {
 const levelRank = { emerging: 0, developing: 1, strong: 2 }
 const day = 86_400_000
 
+/** @returns {import('./api').Overrides} */
 export function emptyOverrides() {
   return { interests: {}, difficulty: 'auto' }
 }
@@ -227,8 +228,34 @@ export function applyActivityGenerated(task, generated, learning, words = []) {
   }
 }
 
+/** The rule-based choice, shared by the server, offline use and the browser-only demo. */
+export function suggestActivity(task, learning, words = [], goal = 3) {
+  const interest = learning.interests.find((item) => item.choice !== 'hidden')?.tag || 'games'
+  const skill = [...learning.skills].sort((a, b) => levelRank[a.level] - levelRank[b.level])[0]
+  const themeWord = words.find((item) => item.en.toLowerCase().includes(interest.slice(0, 3)))
+  const activity = { story: 'story', game: 'play', routine: 'adventure' }[task]
+  return {
+    ...applyActivityGenerated(
+      task,
+      {
+        activity,
+        theme: interest,
+        skill: skill?.id || 'words',
+        level: learning.difficulty,
+        step: Math.max(0, Math.min(4, goal - 1)),
+        word: themeWord?.id ?? null,
+        story: {},
+      },
+      learning,
+      words,
+    ),
+    model: false,
+  }
+}
+
 /**
  * @param {{ events?: any[], words?: any[], overrides?: any, now?: number }} input
+ * @returns {import('./api').Learning}
  */
 export function buildLearning({ events = [], words = [], overrides, now = Date.now() } = {}) {
   const prefs = normalizeOverrides(overrides)

@@ -1,18 +1,18 @@
 # LittleVoice
 
-A bilingual communication board and practice app for local demonstrations with fictional profiles. The child can communicate in English or Bangla using pictures, build a message, choose or reject a suggestion, and practice through games, stories and familiar routines.
+A Bangla-first communication board and practice app with English support, for local demonstrations with fictional profiles. A child can communicate with pictures, build a message, play, explore stories and follow familiar routines. A caregiver can teach a personal speech dictionary, set goals and share selected records with a care team. An administrator manages shared content without seeing children's records.
 
 ![Home screen](screenshots/home-1440.png)
 
 ## Open the app
 
-Use Node.js 24.18 or newer. The compiled app is included in `dist`, so it can run immediately after cloning. On Windows you can double-click **Start LittleVoice.cmd**. You can also start it with the following command.
+Use Node.js 24.18 or newer. The workspace includes a production build. On Windows you can double-click **Start LittleVoice.cmd**. From the project directory you can also start it with the following command.
 
 ```powershell
 npm.cmd start
 ```
 
-Open [LittleVoice](http://127.0.0.1:4173). Keep the terminal open and use Ctrl+C to stop. To change the source or run tests, install dependencies and rebuild the app.
+Open [LittleVoice](http://127.0.0.1:4173). Keep the terminal open and use Ctrl+C to stop. If you have just copied the source without the build, or want to make changes, use the following commands first.
 
 ```powershell
 npm.cmd ci
@@ -21,39 +21,70 @@ npm.cmd run build
 
 On macOS or Linux use `npm` in place of `npm.cmd`. For live editing run `npm run dev` and visit [the development server](http://127.0.0.1:5173) with the production server stopped. Both modes use the same local API port by default.
 
-## Static hosting
-
-The repository's `netlify.toml` builds this app with Node 24 and publishes `dist`. When the Node API is unavailable, the browser stores the same household state in `localStorage`. Netlify visitors therefore get their own demo data and a demo-only caregiver PIN gate; there is no server-side storage, account recovery or cross-device sync. The local Node/SQLite server is used only when the app is opened from `127.0.0.1` or `localhost`.
-
 ## Try it
 
-1. Open **Caregiver** and set a PIN before handing over the device. The first visitor to this area can choose the PIN. Use a made-up name and keep the PIN handy. The demo has no account recovery.
-2. On **Home**, select **Water**. Read the full sentence before saying it or adding it to a message. In **My words**, choose more pictures, undo the last selection, remove one tile, clear the whole message or speak. Six phrases fit in a message.
-3. In **Understand Me**, try `i wan wawa`. Select **Yes, say it** or **Something else**. Try `i wan cookie` and use **Ask caregiver** to propose a meaning. Approve the request in **Caregiver**. Repeat the attempt and check the new suggestion.
-4. Switch languages from the globe menu and try `পানি চাই`. The app remembers the selected language.
-5. Try **Play Together**, **Tell a Story** and **Everyday Adventures**. The listening game mixes short, approved custom phrases into its rounds. Choose a favorite topic or answer a practice question, then open **Caregiver → Learning** to see the observed interest and mark it **Favorite**, **Hide** or **Keep**. Use **Surprise me** in **Tell a Story** to follow the current plan. Check **My stars** for the day's completed activities. A star means someone chose a message or completed a practice activity; content choices and answers are tracked for personalization but do not add stars. It provides no measure of speech development.
+1. Open **Caregiver Area** and set a PIN before handing over the device. The first visitor can choose the PIN. Use a made-up name and keep the PIN handy. The demo has no account recovery.
+2. In **Settings**, choose the permissions you want to try. All are off at first. The picture board, games, stories and routines work without any of them.
+3. In **My words**, tap **I**, **Water** and **Want** (আমি, পানি, চাই) and select **Speak**. Undo the last picture, remove one tile or clear the message. A message holds six pictures.
+4. In **Caregiver Area → Vocabulary**, add a phrase with an optional photo and your own recording. **Edit** keeps its place on the board. Rewording a tile removes its old recording.
+5. Turn on **Microphone** and **Personal speech dictionary**, then open **Interpreter**. Add a meaning, record two separate examples and choose **Find a match**. Confirm, correct or reject the result.
+6. Try **Play**, **Stories** and **Routine**. Each can be paused, skipped or repeated. Create your own routine under **Caregiver Area → Routines**.
+7. To try goals and sharing with a second account, follow the [care plan guide](docs/care-plan.md).
+8. In **My stars**, choose a friend, dress it up and pick a place. Everything is free to choose. Today's stars add stickers to the scene.
+9. Turn on **Camera activities** in Settings, then try **Play → Look around** with a banana, cup or book. The same permission adds a mirror to published mouth pictures.
+10. Play a few games or choose a story, then open **Caregiver Area → Learning**. Mark a topic **Favorite**, **Hide** or **Keep**, or set the challenge level. **Make a smart pick** and **Surprise me** follow this profile.
+11. For the administrator area, follow the [administrator guide](docs/admin.md).
+
+A star means someone chose a message or completed an activity. Topic choices and game answers do not add stars. It provides no measure of speech development.
 
 ## How speech works
 
-**Speaking.** The browser reads a message when requested. Voice availability depends on the device and installed languages. When a suitable voice is unavailable, use the displayed text. Word buttons and typed input work without microphone access.
+**Speaking.** The app uses a voice installed on the device, a caregiver's tile recording or the packaged audio. The offline pack covers the starter board and built-in activity prompts in both languages. eSpeak NG generated these clips. They sound synthetic and no speaker or therapist has reviewed them. When no voice fits a custom phrase, show the text instead.
 
-**Listening.** A caregiver can optionally enable short, user-initiated browser dictation. Some browsers send audio to their speech service. Only enable this feature for fictional tests if comfortable with that processing. LittleVoice has no recording endpoint and stores no audio. A transcript remains editable before matching.
+**Personal speech dictionary.** A clip of up to four seconds becomes a compact sound pattern in the browser. The local server compares it only with this child's confirmed examples. A meaning needs two examples before it can be suggested. Weak, noisy or closely tied matches return an uncertain result. A caregiver decides every time. The dictionary holds up to 20 meanings with 12 examples each. This is template matching, with no open-ended transcription and no shared training.
 
-**Suggestions.** The app matches complete normalized input against the starter vocabulary and this household’s approved phrases and pronunciation examples. It tolerates one letter difference in longer English words. It skips speculative token matches. A suggestion needs explicit confirmation. Declined suggestions and unreviewed attempts cannot update the vocabulary.
+**Understand Me.** This matches typed text, or on-device dictation where the browser supports it, against the starter vocabulary and approved phrases. A suggestion needs explicit confirmation before it is spoken. When several phrases fit, an installed Ollama model can reorder them. Set `$env:LITTLEVOICE_MODEL = 'qwen2.5:3b'` before starting the server to enable this. The model sees text only and cannot add a phrase. See [the versioned prompts](server/prompts.mjs).
 
-**Optional local ranking.** For an already installed Ollama model, set `$env:LITTLEVOICE_MODEL = 'qwen2.5:3b'` in PowerShell before starting the server. Without this variable, matching works entirely by the rules above. To exercise ranking, add a second approved meaning for the same sound. Only an ambiguous shortlist triggers an optional request. The server verifies the shortlist against this household's vocabulary. It contacts only Ollama on loopback. Model output must be a permutation of the supplied IDs. Invalid output or a timeout preserves the original list. Response telemetry records the prompt version, status, estimated token counts and latency. See [the versioned prompt library](server/prompts.mjs).
+### Interpreter evaluation
 
-**Adaptive learning.** Message use, confirmed suggestions, game answers, story choices and routine steps become small bounded events (`tag`, `result`, `level`). A rule-based profiler combines frequency, recency and accuracy into `interests`, `skills`, `difficulty`, `recommendations`, `plan` and `story`. Games then favor high-interest words, adjust the number of choices to the current challenge level, and open stories with the last liked friend and place. **Surprise me** and **Make a smart pick** ask the local API for `/api/generate` without changing saved state. In **Caregiver → Learning**, an adult can see the evidence behind each inferred interest, recurring practice from repeated retries, the daily star goal and choose **Favorite**, **Hide** or **Keep**, or set the challenge level to `auto`, `gentle`, `steady` or `stretch`. Inference uses only fixed IDs from curated themes and approved words; no new child text is stored from this flow.
+`node tests/synthetic-speech.mjs` runs a repeatable check with six learned patterns, two unknown patterns and separate training and test sessions. It uses generated tones from **zero participants**. A perfect score here shows that the matching and rejection code works. It says nothing about accuracy on children's speech.
 
-The optional model from `LITTLEVOICE_MODEL` can also propose story, game, routine and three-step learning plans. Each task has its own versioned prompt in [prompts.mjs](server/prompts.mjs). Requests include the derived profile, recurring mistakes, the caregiver's daily goal, verified examples and a closed set of approved IDs. Structured output is verified by `applyGenerated` or `applyActivityGenerated`; a timeout, connection error or rejected answer falls back to the rule-based profile. Responses include `promptVersion` and `telemetry`. This is a local demonstration of constrained personalization, not an assessment of language development or therapy need.
+| Added noise | Top-1 | Coverage | Accuracy when accepted | Unknown rejected |
+| --- | --- | --- | --- | --- |
+| None | 100% | 100% | 100% | 100% |
+| 0.04 | 100% | 100% | 100% | 100% |
+| 0.4 | 100% | 94% | 100% | 100% |
+| 0.5 | 0% | 0% | None accepted | 100% |
 
-The local version uses React, TypeScript, Vite, Node HTTP and SQLite because it runs as a static-first app with a small local server and no deployment Python runtime. Audio is handled by the browser; ranking and content planning are local, structured and bounded. It deliberately does not include Whisper/faster-whisper, FFmpeg preprocessing, PostgreSQL/pgvector, sentence-transformer retrieval, a FastAPI service, PyTorch/Transformers, RAG, remote accounts or cross-device synchronization. Those would require a separate service and evaluation before any real-child use. None of the speech, ranking or adaptive-learning behavior has been validated on children's speech.
+At the highest noise level the app declines to guess.
+
+## Camera and plan suggestions
+
+**Look around.** A small COCO-SSD model runs in the browser from files bundled with the app. It can name 32 everyday objects. Frames are never saved or sent. The app ignores people and gives no name when unsure. A person confirms each suggestion and the camera stops at once. The model makes mistakes, especially in poor light, and has not been tested in children's homes.
+
+**Plan suggestions.** Under **Care plan → Goal**, the planner proposes small changes from attempts that an adult has reviewed. It can suggest more or less help, a level within the approved maximum, a related activity or a new review date. Each suggestion explains its reason and changes nothing until approved. The rules create every suggestion. An optional local Ollama model can only reorder them. It receives activity names, cue settings, levels, dates and counts, with no nickname, goal text or notes. The three-review rule has no clinical validation.
+
+## Adaptive learning
+
+Topic choices, game answers and messages feed a rule-based profile in [learning.mjs](src/learning.mjs). It estimates interests, recurring practice and a challenge level. Games then favor liked topics and show two, three or four pictures. The profile never sets the level of an approved care plan. It is saved only while **Practice history** is on. Otherwise it lasts for the session.
+
+With `LITTLEVOICE_MODEL` set, a local Ollama model can choose a story, game or routine from fixed IDs. The request contains the derived profile, daily star goal and up to 12 approved word IDs. Invalid output or a timeout falls back to the rules. These are practice estimates, with no validation on children's learning or speech.
+
+## Browser-only demo
+
+Opened from any address other than `localhost` or `127.0.0.1`, the built app keeps one demo profile in the browser's `localStorage` and makes no API calls. The board, activities, routines, reviews and learning profile work. Recordings, photos, the interpreter, care plans, extra children and the administrator area need the local server. The PIN there is a demonstration, because anyone using the browser can read its storage. Serve `dist` over HTTPS. The repository's current `netlify.toml` publishes the original static demo instead.
+
+## Offline use
+
+Open the built app once while the server is running. The board, games, stories, built-in routines and packaged audio then work without it. **Offline board and sync** also keeps custom words and routines in the browser, and sends queued activity once the server returns. Photos and recordings stay out of that copy. The interpreter, camera game, sign videos, caregiver tools and administrator area need the local server. Offline support applies to the production build at port 4173, not the development server.
 
 ## Data and testing
 
-Use the same browser profile and host to revisit a household. A random HTTP-only cookie grants access to that household’s child view. The caregiver PIN gates review text, editing, learning overrides and deletion. The SQLite database holds readable text and learning overrides under `.littlevoice/`. Reset from the caregiver area before clearing cookies. Clearing cookies alone leaves data on disk. The browser also saves language choice and story selections. See [API and retention details](server/README.md).
+Each account can hold ten child profiles with separate data. A random HTTP-only cookie identifies the account, and the caregiver PIN protects settings, recordings, the dictionary and deletion. Records live in SQLite under `.littlevoice/`. Recordings, sound patterns, goals, notes, photos and routines are encrypted with a key in the same folder. Names, board phrases and review text are readable. Anyone with access to the whole folder can read everything.
 
-Keep the app on a trusted local device using fictional information. Real use would require appropriate consent, protected storage, account recovery, access review and participatory testing with children, families and qualified practitioners.
+Turning off a permission deletes the data it covers. Settings can also delete one child or the whole account. Delete before clearing cookies, because clearing cookies alone leaves data on disk. LittleVoice makes no backups. Copies you make yourself are not covered by deletion. See [API and retention details](server/README.md).
+
+Keep the app on a trusted local device using fictional information. Real use would require appropriate consent, stronger identity checks, account recovery, access review and participatory testing with children, families and qualified practitioners.
 
 ```powershell
 npm.cmd test
@@ -61,11 +92,20 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-The first command runs Node tests against temporary databases, synthetic examples and mocked model responses. Browser tests use installed Chrome with a fresh profile and an in-memory server on port 4179. Set `BROWSER_CHANNEL=msedge` for Edge. The tests do not require real speech samples. Generate preview images with `node scripts/preview.mjs home-1440 home-390 home-390-bn words-1280`. See the [illustrations and prompts](docs/artwork.md).
+Run the build before the browser tests, which use the compiled app. They need installed Chrome and start an in-memory server on port 4179. Set `E2E_PORT` to run several shards at once and `BROWSER_CHANNEL=msedge` to use Edge. No test uses real speech. Generate preview images with `node scripts/preview.mjs home-1440 home-390-bn words-1280`. See the [illustration sources](docs/artwork.md).
+
+## What is not included
+
+The app is a local web app rather than the Flutter, FastAPI and PostgreSQL stack suggested in the project specification. It has no remote accounts or verified therapist credentials.
+
+**Mouth pictures are unreviewed drafts.** Children cannot see them until an administrator records a professional review. **The sign-language library is empty.** The upload, review and playback tools work, but real videos must come from fluent Bangla Sign Language signers. The app has no additional languages beyond Bangla and English.
+
+A speech-language professional has not reviewed the exercises, stories, Bangla prompts or the three-review rule for raising a level. That review is needed before any use with children.
 
 ## Suggested next improvements
 
-1. Let a caregiver pin the most useful pictures in fixed positions and choose a lower-density board. Preserve familiar button locations across visits.
-2. Provide switch scanning with adjustable timing and a one-switch selection mode. Test with users who find direct touch difficult.
-3. Offer an offline, speaker-reviewed Bangla audio pack for devices without a Bangla voice. Keep a visible text fallback for personalized phrases.
-4. Evaluate anonymized, consented examples across Bangla dialects, background noise and different speaking styles. Track top-three recall, false suggestions, abstentions and the time needed to correct a message. Compare the optional ranker against the rule-based baseline before extending it.
+1. Have a speech-language professional review the exercises and mouth pictures. Record Bangla Sign Language videos with fluent signers.
+2. Replace the synthetic Bangla audio with recordings by a fluent speaker, reviewed by a speech-language professional.
+3. Evaluate the dictionary on consented examples across dialects, noise and speaking styles. Report results per child, with rejection and correction rates.
+4. Offer a lower-density board and switch scanning with adjustable timing. Test both with people who find direct touch difficult.
+5. Add account recovery and verified identities before moving beyond a single trusted device.

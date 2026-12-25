@@ -4,19 +4,21 @@ import {
   Check,
   CircleHelp,
   CornerDownLeft,
-  Delete,
-  Ear,
   Grid2X2,
+  Hand,
+  Megaphone,
+  MessagesSquare,
   Mic,
   Plus,
   RotateCcw,
   Send,
   Square,
+  Undo2,
   Volume2,
   X,
 } from 'lucide-react'
-import { request, type Lang, type Post, type Usage } from './api'
-import { title, Picture, type Tile } from './words'
+import { request, type Lang, type Post, type Sign, type Usage } from './api'
+import { title, phrase, Picture, type Tile } from './words'
 import { findMatches } from './match.mjs'
 import { Recognition, speechLocale, type SpeechEngine } from './speech'
 import './talk.css'
@@ -24,34 +26,49 @@ import './talk.css'
 type Props = {
   lang: Lang
   words: Tile[]
-  speak: (text: string) => void
+  speak: (text: string, parts?:{text:string;audio?:string}[]) => void
   record: (kind: Usage['kind'], word?: Usage['word']) => void
   change: () => void
 }
 
-export function Board({ lang, words, speak, record, change, initial }: Props & { initial?: Tile }) {
+const lists:Record<string,string[]>={
+  drinks:['water','milk'],food:['food'],places:['home','toilet'],choices:['yes','no','more','stop'],
+  health:['rest','help','toilet'],actions:['play','stop','help'],needs:['hurt','finished','other','stop','yes','no']
+}
+export function Board({ lang, words, speak, record, change, initial,favorites,signs }: Props & { initial?: Tile; favorites:string[]; signs:Sign[] }) {
+  const [showing, show] = useState<Sign>()
+  const lineSigns=signs.filter(s=>line.some(w=>w.id===s.word))
   const [line, setLine] = useState<Tile[]>(initial ? [initial] : [])
-  const [group, setGroup] = useState<'all' | Tile['category']>('all')
+  const [group, setGroup] = useState<'all' | 'favorites' | Tile['category']>('all')
   const [sent, setSent] = useState(false)
+  const tray = useRef<HTMLDivElement>(null)
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
-  const message = line.map((w) => w[lang] || w.en).join(t('. ', '। '))
+  const composing = line.some(w=>w.id==='me' || w.id==='want')
+  const parts=line.map(w=>({text:composing?title(w,lang):phrase(w,lang),audio:w.audio}))
+  const sentence=parts.map(p=>p.text).join(composing?' ':t('. ', '। '))
+  const message=composing && line.length>1 ? (lang==='bn'?sentence+'।':sentence.charAt(0).toUpperCase()+sentence.slice(1).toLowerCase()+'.') : sentence
+  const full = line.length >= 6 && !sent
+  useEffect(() => {
+    // Reveal new pictures without scrolling the board away from the child's hand.
+    if (tray.current) tray.current.scrollTop = sent ? 0 : tray.current.scrollHeight
+  }, [line.length, sent])
   function edit(next: Tile[]) {
     setSent(false)
     setLine(next)
   }
   function say() {
-    speak(message)
+    speak(message,parts)
     if (!sent) record('talk', line.length === 1 ? line[0].id : line.map((w) => w.id))
     setSent(true)
   }
   return (
-    <div className="board">
-      <div className="panel sentence">
-        <div className="line-tiles" aria-live="polite">
+    <div className="panel board">
+      <div className="sentence">
+        <div className="line-tiles" aria-live="polite" ref={tray}>
           {line.length === 0 && (
             <span className="hint">
               <Plus />
-              {t('Pick words below to make a message.', 'বার্তা বানাতে নিচের শব্দগুলো বেছে নাও।')}
+              {t('Pick pictures for a message.', 'বার্তা বানাতে ছবি বেছে নাও।')}
             </span>
           )}
           {sent ? (
@@ -60,80 +77,117 @@ export function Board({ lang, words, speak, record, change, initial }: Props & {
             line.map((w, i) => (
               <button
                 key={i}
+                data-category={w.category}
                 onClick={() => edit(line.filter((_, j) => j !== i))}
                 aria-label={t('Remove ', 'বাদ দাও ') + title(w, lang)}
               >
-                <Picture icon={w.icon} />
-                {w[lang] || w.en}
+                <Picture icon={w.icon} photo={w.photo}/>
+                {parts[i].text}
                 <X size={16} />
               </button>
             ))
           )}
         </div>
         <div className="line-actions">
-          <button
-            className="secondary"
-            disabled={!line.length}
-            aria-label={t('Undo', 'শেষ শব্দ মুছো')}
-            onClick={() => edit(line.slice(0, -1))}
-          >
-            <Delete />
+          <button className="secondary" disabled={!line.length} onClick={() => edit(line.slice(0, -1))}>
+            <Undo2 />
+            {t('Undo', 'ফেরাও')}
           </button>
           <button className="secondary" disabled={!line.length} onClick={() => edit([])}>
+            <X />
             {t('Clear', 'মুছো')}
           </button>
           <button className="primary" disabled={!line.length} onClick={say}>
-            <Volume2 />
+            <Megaphone />
             {sent ? t('Again', 'আবার') : t('Speak', 'বলো')}
           </button>
         </div>
+        {lineSigns.length>0 && <div className="line-actions">{lineSigns.map(s=>
+          <button key={s.id} className="secondary" onClick={()=>show(s)}><Hand/>{t('Sign','ইশারা')} · {t(s.en,s.bn)}</button>)}</div>}
+        {showing && <SignVideo sign={showing} lang={lang} close={()=>show(undefined)}/>}
+        {full && (
+          <p role="status">
+            {t(
+              'Your message is full. Speak or remove a word.',
+              'বার্তা পূর্ণ হয়েছে। এবার বলো অথবা একটি শব্দ মুছো।',
+            )}
+          </p>
+        )}
       </div>
       <div className="board-filter">
         <div className="choices" role="group" aria-label={t('Word groups', 'শব্দের ধরন')}>
           {(
             [
               ['all', 'All', 'সব'],
+              ['favorites','Favorites','পছন্দ'],
               ['needs', 'Needs', 'প্রয়োজন'],
               ['feelings', 'Feelings', 'অনুভূতি'],
               ['social', 'Chat', 'কথা'],
+              ['choices','Choices','বেছে নিই'],
+              ['health','Help & health','সাহায্য ও শরীর'],
+              ['food','Food & fruit','খাবার ও ফল'],
+              ['drinks','Drinks','পানীয়'],
+              ['people','People','মানুষ'],
+              ['places','Places','জায়গা'],
+              ['actions','Actions','কাজ'],
               ['mine', 'My own', 'আমার'],
             ] as const
           )
             .filter(([key]) => key !== 'mine' || words.some((w) => w.category === 'mine'))
+            .filter(([key])=>key!=='favorites' || favorites.length)
             .map(([key, en, bn]) => (
-              <button key={key} aria-pressed={group === key} onClick={() => setGroup(key)}>
+              <button
+                key={key}
+                data-category={key}
+                aria-pressed={group === key}
+                onClick={() => setGroup(key)}
+              >
                 {t(en, bn)}
               </button>
             ))}
         </div>
-        <button className="link-btn" onClick={change}>
-          <Ear size={20} />
+        <button className="secondary" onClick={change}>
+          <MessagesSquare size={20} />
           {t('Understand Me', 'আমাকে বোঝো')}
           <ArrowRight size={18} />
         </button>
       </div>
-      {line.length >= 6 && !sent && (
-        <p role="status">
-          {t('Your message is full. Speak or remove a word.', 'বার্তা পূর্ণ হয়েছে। এবার বলো অথবা একটি শব্দ মুছো।')}
-        </p>
-      )}
       <div className="word-grid all-words">
         {words
-          .filter((w) => group === 'all' || group === w.category)
+          .filter((w) => group === 'all' || group === w.category || lists[group]?.includes(w.id) || group==='favorites' && favorites.includes(w.id))
           .map((w) => (
             <button
               key={w.id}
               className="word"
-              disabled={line.length >= 6 && !sent}
-              onClick={() => edit(sent ? [w] : [...line, w])}
+              data-category={w.category}
+              disabled={full}
+              onClick={() => {edit(sent ? [w] : [...line, w]);speak(phrase(w,lang),[{text:phrase(w,lang),audio:w.audio}])}}
             >
-              <Picture icon={w.icon} />
+              <span className="word-art">
+                <Picture icon={w.icon} photo={w.photo}/>
+              </span>
               <span>{title(w, lang)}</span>
             </button>
           ))}
       </div>
     </div>
   )
+}
+
+function SignVideo({sign,lang,close}:{sign:Sign;lang:Lang;close:()=>void}) {
+  const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const video = useRef<HTMLVideoElement>(null)
+  const [slow,setSlow]=useState(false)
+  useEffect(()=>{dialog.current!.showModal()},[])
+  useEffect(()=>{if(video.current) video.current.playbackRate=slow?0.5:1},[slow])
+  return <dialog ref={dialog} onClose={close} aria-labelledby="sign-caption"><div className="quick-dialog sign-dialog">
+    <button className="close" aria-label={t('Close','বন্ধ করো')} onClick={()=>dialog.current?.close()}><X/></button>
+    <video ref={video} src={'/api/sign/'+sign.id} controls loop muted playsInline/>
+    <h2 id="sign-caption">{t(sign.en,sign.bn)}</h2>
+    <button className="secondary" aria-pressed={slow} onClick={()=>setSlow(!slow)}>{t('Slow','ধীরে')}</button>
+    <small>{sign.credit}</small>
+  </div></dialog>
 }
 
 export function Understand({
@@ -157,14 +211,16 @@ export function Understand({
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
   const chosen = matches[0]
   const input = useRef<HTMLInputElement>(null)
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const hide=()=>{if(document.hidden) ear.current?.abort()}
+    document.addEventListener('visibilitychange',hide)
+    return () => {
+      document.removeEventListener('visibilitychange',hide)
       ear.current?.abort()
       ear.current = null
       ticket.current++
-    },
-    [],
-  )
+    }
+  },[mic])
   function edit(value: string) {
     ticket.current++
     setText(value)
@@ -194,6 +250,7 @@ export function Understand({
     }
     edit('')
     const engine = new Recognition()
+    engine.processLocally=true
     ear.current = engine
     engine.lang = speechLocale(lang)
     engine.onresult = (e) => {
@@ -245,7 +302,7 @@ export function Understand({
   function confirm(match: Tile) {
     setMatches([match])
     setPhase('done')
-    speak(match[lang] || match.en)
+    speak(phrase(match,lang),[{text:phrase(match,lang),audio:match.audio}])
     record('confirmed', match.id)
   }
   function reject() {
@@ -279,9 +336,21 @@ export function Understand({
   }
   return (
     <div className="interpret">
+      <div className="speech-bubble">
+        <img src="/talk.webp" alt="" width="142" />
+        <div>
+          <h2>{t('What would you like to say?', 'তুমি কী বলতে চাও?')}</h2>
+          <svg viewBox="0 0 284 44" aria-hidden="true" className="sound-wave">
+            <path
+              stroke="currentColor"
+              strokeWidth="6"
+              strokeLinecap="round"
+              d="M 7 22v1 M17 19v6 M27 15v14 M37 20v4 M47 17v10 M57 11v22 M67 5v34 M77 13v18 M87 18v8 M97 15v14 M107 19v6 M117 10v24 M127 15v14 M137 3v38 M147 10v24 M157 18v8 M167 14v16 M177 11v22 M187 17v10 M197 19v6 M207 13v18 M217 9v26 M227 13v18 M237 17v10 M247 19v6 M257 15v14 M267 19v6 M277 22v1"
+            />
+          </svg>
+        </div>
+      </div>
       <div className="panel interpret-main">
-        <img src="/talk.webp" alt="" width="140" />
-        <h2>{t('What would you like to say?', 'তুমি কী বলতে চাও?')}</h2>
         <form
           className="say-form"
           onSubmit={(e) => {
@@ -304,7 +373,7 @@ export function Understand({
             <button
               type="button"
               onClick={listen}
-              className={'mic-btn' + (listening ? ' live' : '')}
+              className="mic-btn"
               aria-label={t('Microphone', 'মাইক')}
               aria-pressed={listening}
             >
@@ -335,16 +404,16 @@ export function Understand({
                 {model && <p>{t('Ordered by the local model', 'স্থানীয় মডেলের সাজানো ফলাফল')}</p>}
                 {matches.map((match) => (
                   <div key={match.id} className="match-row">
-                    <Picture icon={match.icon} />
-                    <strong>{match[lang] || match.en}</strong>
+                    <Picture icon={match.icon} photo={match.photo}/>
+                    <strong>{phrase(match,lang)}</strong>
                     <button className="primary" onClick={() => confirm(match)}>
                       <Volume2 />
                       {t('Yes, say it', 'হ্যাঁ, বলো')}
                     </button>
                   </div>
                 ))}
-                <button className="link-btn" onClick={reject}>
-                  <X size={18} />
+                <button className="secondary reject-match" onClick={reject}>
+                  <CircleHelp size={20} />
                   {t('Something else', 'অন্য কিছু')}
                 </button>
               </>
@@ -373,10 +442,10 @@ export function Understand({
             <>
               <h3 className="said">
                 <Check />
-                {chosen[lang] || chosen.en}
+                {phrase(chosen,lang)}
               </h3>
               <div className="result-actions">
-                <button className="primary" onClick={() => speak(chosen[lang] || chosen.en)}>
+                <button className="primary" onClick={() => speak(phrase(chosen,lang),[{text:phrase(chosen,lang),audio:chosen.audio}])}>
                   <Volume2 />
                   {t('Say again', 'আবার বলো')}
                 </button>

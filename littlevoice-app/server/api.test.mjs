@@ -47,6 +47,14 @@ async function fixture(t, options = {}) {
   }
 }
 
+async function allowHistory(client) {
+  const state=await client('/unlock',pin)
+  await client('/consent',{...state.consent, history:true})
+}
+// Check the original household fields independently of generated child IDs and consent versions.
+function checkHousehold(state,expected) {
+  assert.deepEqual(Object.fromEntries(Object.keys(blank).map(k=>[k,state[k]])),expected)
+}
 const pin = { pin: '0851' }
 const profile = { name: 'মিতা', mic: true, goal: 7 }
 const sample = { en: 'I want water', bn: 'আমি পানি চাই', attempt: 'wan wa' }
@@ -68,21 +76,21 @@ test('only a household cookie and its own valid caregiver session allow private 
   const { client, advance } = await fixture(t)
   const a = client()
   await a('/event', { kind: 'talk' }, 401)
-  assert.deepEqual(await a('/state'), blank)
+  checkHousehold(await a('/state'), blank)
   await a('/profile', profile, 403)
   await a('/word', word, 403)
   await a('/word/delete', { id: 'foo' }, 403)
   await a('/review/resolve', { id: 'foo', approve: false }, 403)
   await a('/reset', {}, 403)
   const child = client(a.jar)
-  assert.deepEqual(await a('/unlock', pin), { ...blank, pinSet: true, unlocked: true })
-  assert.deepEqual(await a('/profile', profile), { ...blank, ...profile, pinSet: true, unlocked: true })
+  checkHousehold(await a('/unlock', pin), { ...blank, pinSet: true, unlocked: true })
+  checkHousehold(await a('/profile', profile), { ...blank, ...profile, pinSet: true, unlocked: true })
   await child('/profile', profile, 403)
   const other = client()
   await other('/state')
   const mixed = client({ ...other.jar, lv_access: a.jar.lv_access })
   await mixed('/profile', profile, 403)
-  assert.deepEqual(await other('/state'), blank)
+  checkHousehold(await other('/state'), blank)
   const previous = client(a.jar)
   assert.equal((await a('/lock', {})).unlocked, false)
   await previous('/reset', {}, 403)
@@ -113,7 +121,7 @@ test('only explicit caregiver approval adds an example, scoped to its owner', as
   await a('/state')
   await b('/state')
   const request = await a('/review', sample)
-  assert.deepEqual(request, { ...blank, pending: 1 })
+  checkHousehold(request, { ...blank, pending: 1 })
   await a('/review', { ...sample, attempt: '  WAN    wa ' }, 409)
   const {
     reviews: [review],
@@ -127,6 +135,8 @@ test('only explicit caregiver approval adds an example, scoped to its owner', as
   assert.deepEqual(state.reviews, [])
   const id = state.words[0].id
   assert.deepEqual(state.words, [{ id, en: resolve.en, bn: resolve.bn, alias: sample.attempt, icon: 'cup' }])
+  await allowHistory(a)
+  await allowHistory(b)
   await a('/event', { kind: 'talk', word: id })
   await b('/event', { kind: 'talk', word: id }, 400)
   await a('/review/resolve', resolve, 404)
@@ -140,6 +150,37 @@ test('only explicit caregiver approval adds an example, scoped to its owner', as
   const dismissed = await a('/review/resolve', { id: second.reviews[0].id, approve: false })
   assert.equal(dismissed.pending, 0)
   assert.deepEqual(dismissed.words, [])
+})
+
+test('editing a tile keeps its ID, photo and favorite, and drops a recording of the old wording', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  const b = client()
+  for (const c of [a, b]) {
+    await c('/state')
+    await c('/unlock', pin)
+  }
+  const { consent } = await a('/state')
+  await a('/consent', { ...consent, record: true, saveAudio: true })
+  const photo = 'data:image/jpeg;base64,/9j/AAAA'
+  const audio = Buffer.alloc(3200).toString('base64')
+  const {
+    words: [{ id }],
+  } = await a('/word', { ...word, photo, audio })
+  await a('/word', { ...word, en: 'Read', alias: 'ree' })
+  await a('/favorite', { id })
+  const { en, bn, alias } = word
+  let state = await a('/word/update', { id, en, bn, alias: 'pay owt', icon: 'toy' })
+  assert.deepEqual(state.words[0], { id, en, bn, alias: 'pay owt', icon: 'toy', photo, audio })
+  state = await a('/word/update', { id, en: 'Go outside', bn, alias, icon: 'sun', language: 'bn' })
+  assert.deepEqual(state.words[0], { id, en: 'Go outside', bn, alias, icon: 'sun', photo, language: 'bn' })
+  assert.deepEqual(state.favorites, [id])
+  await a('/word/update', { id, en: 'READ', bn, alias: 'ree', icon: 'sun' }, 409)
+  await a('/word/update', { id, en: ' ', bn, alias, icon: 'sun' }, 400)
+  await b('/word/update', { id, en, bn, alias, icon: 'sun' }, 404)
+  await a('/lock', {})
+  await a('/word/update', { id, en, bn, alias, icon: 'sun' }, 403)
+  assert.equal((await a('/state')).words[0].en, 'Go outside')
 })
 
 test('duplicate approval rolls back without losing the pending review', async (t) => {
@@ -162,6 +203,8 @@ test('event data is bounded, server timestamped, retained for 90 days and separa
   const { client, advance } = await fixture(t)
   const a = client()
   await a('/state')
+  await allowHistory(a)
+  await a('/lock',{})
   await a('/event', { kind: 'talk', word: 'raw sentence here' }, 400)
   await a('/event', { kind: 'talk', word: 'unrecognized' }, 400)
   await a('/event', { kind: 'talk', word: ['water', 'unrecognized'] }, 400)
@@ -184,7 +227,7 @@ test('event data is bounded, server timestamped, retained for 90 days and separa
   assert.equal(later.pending, 0)
   assert.equal(later.events.length, 2)
   advance(60 * 86_400_000)
-  assert.deepEqual(await a('/state'), blank)
+  checkHousehold(await a('/state'), {...blank,pinSet:true})
 })
 
 test('reset deletes one household and rejects its former cookies', async (t) => {
@@ -195,15 +238,17 @@ test('reset deletes one household and rejects its former cookies', async (t) => 
   await b('/state')
   await a('/unlock', pin)
   await a('/profile', profile)
+  await allowHistory(a)
+  await allowHistory(b)
   await a('/event', { kind: 'story' })
   await a('/review', sample)
   await a('/word', word)
   await b('/event', { kind: 'play' })
   const old = client(a.jar)
-  assert.deepEqual(await a('/reset', {}), blank)
+  checkHousehold(await a('/reset', {}), blank)
   assert.notEqual(old.jar.lv_home, a.jar.lv_home)
   await old('/profile', profile, 401)
-  assert.deepEqual(await old('/state'), blank)
+  checkHousehold(await old('/state'), blank)
   assert.equal((await b('/state')).events.length, 1)
 })
 
@@ -230,7 +275,7 @@ test('ranking validates the shortlist, has no state side effects and never accep
   await a('/rank', { ...data, candidates: [{ ...candidate, en: 'Different words' }] }, 400)
   assert.deepEqual(await a('/rank', { ...data, text: '  wawa  ' }), { ids: ['water'], model: false })
   assert.deepEqual(seen, [data])
-  assert.deepEqual(await a('/state'), blank)
+  checkHousehold(await a('/state'), blank)
 })
 
 test('ranking accepts only complete and verified matches from the current household', async (t) => {
@@ -290,6 +335,7 @@ test('interactions update the learning profile and choose future content', async
   const { client } = await fixture(t)
   const a = client()
   assert.deepEqual((await a('/state')).learning.interests, [])
+  await allowHistory(a)
   await a('/event', { kind: 'choice', tag: 'animals', level: 2 })
   await a('/event', { kind: 'choice', tag: 'nature', level: 1 })
   await a('/event', { kind: 'answer', word: 'water', result: 'correct', level: 2 })
@@ -307,6 +353,7 @@ test('choice and answer events accept only meaningful, bounded signals', async (
   const { client } = await fixture(t)
   const a = client()
   await a('/state')
+  await allowHistory(a)
   await a('/event', { kind: 'choice' }, 400)
   await a('/event', { kind: 'choice', tag: 'cats' }, 400)
   await a('/event', { kind: 'choice', tag: 'animals', level: 9 }, 400)
@@ -328,7 +375,9 @@ test('only a caregiver can verify inferred interests or set the challenge level'
   const { client } = await fixture(t)
   const a = client()
   await a('/state')
+  await allowHistory(a)
   await a('/event', { kind: 'choice', tag: 'animals', level: 1 })
+  await a('/lock', {})
   await a('/learning/interest', { tag: 'animals', choice: 'favorite' }, 403)
   await a('/learning/difficulty', { level: 'stretch' }, 403)
   await a('/unlock', pin)
@@ -364,6 +413,7 @@ test('the plan route uses the structured profile without changing state', async 
   })
   const a = client()
   await a('/state')
+  await allowHistory(a)
   await a('/event', { kind: 'choice', tag: 'games', level: 0 })
   const plan = await a('/learning/plan')
   assert.deepEqual(seen, [{ interests: 1, words: 0 }])
@@ -384,6 +434,7 @@ test('the grounded activity route validates its task and reads the current profi
   })
   const a = client()
   await a('/state')
+  await allowHistory(a)
   await a('/event', { kind: 'choice', tag: 'animals', level: 2 })
   await a('/generate', { task: 'cats' }, 400)
   const generated = await a('/generate', { task: 'story' })
@@ -391,6 +442,38 @@ test('the grounded activity route validates its task and reads the current profi
   assert.equal(generated.theme, 'animals')
   const state = await a('/state')
   assert.deepEqual(await a('/state'), state)
+})
+
+test('learning signals need the history permission and stay out of shared care records', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  await a('/state')
+  await a('/event', { kind: 'choice', tag: 'animals', level: 1 }, 403)
+  await allowHistory(a)
+  await a('/event', { kind: 'choice', tag: 'animals', level: 1 })
+  await a('/event', { kind: 'answer', word: 'water', result: 'retry', level: 2 })
+  await a('/event', { kind: 'answer', word: 'water', result: 'retry', detail: {} }, 400)
+  await a('/event', { kind: 'play', detail: { activity: 'match', mode: 'picture', cue: false, level: 2 } })
+  assert.deepEqual((await a('/care/view', {})).events.map((event) => event.kind), ['play'])
+  await a('/learning/interest', { tag: 'animals', choice: 'hidden' })
+  assert.notEqual((await a('/generate', { task: 'story' })).theme, 'animals')
+  const { consent } = await a('/state')
+  const { learning, events } = await a('/consent', { ...consent, history: false })
+  assert.deepEqual([events, learning.interests, learning.mistakes], [[], [], []])
+  assert.equal(learning.overrides.interests.animals, 'hidden')
+})
+
+test('each child has a separate learning profile', async (t) => {
+  const { client } = await fixture(t)
+  const a = client()
+  const first = await a('/state')
+  await allowHistory(a)
+  await a('/event', { kind: 'choice', tag: 'animals', level: 1 })
+  await a('/learning/difficulty', { level: 'stretch' })
+  const second = await a('/child/create', { name: 'Mita' })
+  assert.deepEqual([second.learning.interests, second.learning.difficulty], [[], 'gentle'])
+  const back = await a('/child/switch', { id: first.childId })
+  assert.deepEqual([back.learning.interests.length, back.learning.difficulty], [1, 'stretch'])
 })
 
 test('static files are confined to the requested directory and deep links get the app shell', async (t) => {
