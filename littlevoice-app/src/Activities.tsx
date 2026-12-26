@@ -27,6 +27,7 @@ import { stopSpeech } from './speech'
 import { Play } from './Games'
 import { Adventure } from './Routines'
 import { ActivityArt, Controls, Progress, translate, type Props, type Pair } from './ActivityUI'
+import { friendIds, placeIds, FriendArt } from './FriendArt'
 import './activities.css'
 export { RoutineEditor } from './Routines'
 
@@ -82,7 +83,9 @@ function savedStories(storageKey: string): StoryKey[] {
     return []
   }
 }
-const picture = ([animal, place]: StoryKey) => '/scene-' + (animal * 3 + place) + '.webp'
+function picture([animal, place]: StoryKey, className?: string, label?: string) {
+  return <FriendArt friend={friendIds[animal]} place={placeIds[place]} className={className} label={label} />
+}
 const storyTags: Theme[] = ['animals', 'nature', 'feelings']
 function Story({ lang, name, speak, observe, onComplete, state }: Props) {
   const t = translate(lang)
@@ -140,11 +143,7 @@ function Story({ lang, name, speak, observe, onComplete, state }: Props) {
   )
   const scene = (
     <ActivityArt>
-      <img
-        className="scene"
-        src={picture(key)}
-        alt={page === -1 ? hero + ' · ' + t(...places[place]) : bookTitle(key)}
-      />
+      {picture(key, 'scene', page === -1 ? hero + ' · ' + t(...places[place]) : bookTitle(key))}
     </ActivityArt>
   )
   if (page === -1)
@@ -177,7 +176,7 @@ function Story({ lang, name, speak, observe, onComplete, state }: Props) {
                         {ItemIcon ? (
                           <ItemIcon aria-hidden="true" size={20} />
                         ) : (
-                          <img src={picture([j, place, mood])} alt="" />
+                          picture([j, place, mood] as StoryKey)
                         )}
                         {t(...item)}
                         {key[i] === j && (
@@ -223,7 +222,7 @@ function Story({ lang, name, speak, observe, onComplete, state }: Props) {
                   turn(0)
                 }}
               >
-                <img src={picture(book)} alt="" />
+                {picture(book)}
                 {t(...title)}
               </button>
             ))}
@@ -244,7 +243,7 @@ function Story({ lang, name, speak, observe, onComplete, state }: Props) {
                     turn(0)
                   }}
                 >
-                  <img src={picture(s)} alt="" />
+                  {picture(s)}
                   {bookTitle(s)}
                 </button>
                 <button aria-label={t('Remove ', 'মুছি ') + bookTitle(s)} onClick={() => toggle(s)}>
@@ -265,7 +264,7 @@ function Story({ lang, name, speak, observe, onComplete, state }: Props) {
         : t('What happened first?', 'আগে কী হয়েছিল?')
   const choices =
     page === 0
-      ? friends.map((pair, i) => ({ label: t(...pair), art: <img src={picture([i, place, mood])} alt="" /> }))
+      ? friends.map((pair, i) => ({ label: t(...pair), art: picture([i, place, mood] as StoryKey) }))
       : page === 1
         ? [
             { label: t('Dance', 'নাচি'), art: <Sparkles /> },

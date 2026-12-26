@@ -1,16 +1,17 @@
 :root {
   font-family: 'Nunito Variable', 'Noto Sans Bengali Variable', sans-serif;
-  --ink: #142e50;
-  --muted: #425c73;
-  --purple: #6834af;
-  --line: #b7d8eb;
-  --shadow: 0 2px 0 #3773a444, 0 6px 13px #16558530;
-  --ice: linear-gradient(#fff, #e2f5ff);
-  --gold: linear-gradient(#fff3a7, #ffd358 49%, #ffba31);
-  --gold-edge: inset 0 2px 1px #fff9cd, inset 0 -2px 1px #ffa12088, 0 3px #ce750f, 0 6px 9px #8c49092b;
-  --violet: linear-gradient(#b888fc, #8a50df 47%, #713acf);
+  --ink: #453328;
+  --muted: #8a7364;
+  --purple: #7c4fd0;
+  --line: #eadfc9;
+  --paper: #f8f1e3;
+  --shadow: 0 4px 0 #e6d8bf;
+  --ice: #fffdf6;
+  --gold: #ffd34d;
+  --gold-edge: 0 4px 0 #dfa92c;
+  --violet: #9b6df2;
   color: var(--ink);
-  background: #9adeff;
+  background: var(--paper);
   font-weight: 600;
   font-size: 17px;
   line-height: 1.5;
@@ -133,7 +134,7 @@ html:lang(bn) :is(h1, h2, h3) {
   padding: 24px;
   border-radius: 24px;
   box-shadow: var(--shadow);
-  border: 3px solid white;
+  border: 3px solid var(--line);
   background: var(--ice);
   min-width: 0;
 }
@@ -181,21 +182,19 @@ html:lang(bn) :is(h1, h2, h3) {
 .back,
 .lang-btn,
 .parent-btn {
-  color: #69370e;
+  color: #6b4a10;
   background: var(--gold);
-  border: 2px solid #eca021;
+  border: 2px solid #dfa92c;
   box-shadow: var(--gold-edge);
 }
 .secondary,
 .close {
   background: var(--ice);
-  border: 2px solid #97c6e1;
-  box-shadow:
-    inset 0 0 0 2px white,
-    0 3px #80aecb;
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 #e0d1b2;
 }
 :is(.primary, .secondary, .back, .close, .lets-talk, .parent-btn, .lang-btn, .today):hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: translateY(-2px) rotate(-1deg);
   filter: brightness(1.045);
 }
 :is(.primary, .secondary, .back, .close, .lets-talk, .parent-btn, .lang-btn, .today):active:not(:disabled) {
@@ -231,9 +230,14 @@ html:lang(bn) :is(h1, h2, h3) {
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(#dff6ff54, #f2fcff72 77%, transparent 94%),
-    url('/sky.webp') center / 100% 100% no-repeat;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(#e9dcbf 1.6px, transparent 1.6px),
+    radial-gradient(#f0e5cd 1.6px, transparent 1.6px);
+  background-size: 46px 46px;
+  background-position:
+    0 0,
+    23px 23px;
 }
 .sky::before,
 .sky::after {
@@ -297,8 +301,8 @@ html:lang(bn) :is(h1, h2, h3) {
   width: 13px;
 }
 .topbar nav {
-  border: 2px solid #fff;
-  background: linear-gradient(#f8fefff2, #c6eeffdb);
+  border: 2px solid var(--line);
+  background: var(--ice);
   box-shadow: var(--shadow);
   padding: 3px;
   border-radius: 32px;
@@ -322,17 +326,14 @@ html:lang(bn) :is(h1, h2, h3) {
 .parent-btn[aria-current],
 .lets-talk {
   background: var(--violet);
-  box-shadow:
-    inset 0 2px 1px #ffffff80,
-    inset 0 -2px 1px #6e2ab6,
-    0 2px 0 #54289896;
+  box-shadow: 0 4px 0 #7c4fd0;
   color: white;
-  border-color: #884acc;
-  text-shadow: 0 1px 2px #51208f;
+  border-color: #7c4fd0;
+  text-shadow: none;
 }
 .topbar nav a[aria-current]:first-child svg {
   fill: #ffffffdb;
-  stroke: #6830a8;
+  stroke: #7c4fd0;
   stroke-width: 1.5px;
 }
 .star-count {
@@ -350,10 +351,8 @@ html:lang(bn) :is(h1, h2, h3) {
 }
 .parent-btn,
 .lang-btn {
-  border-color: #fff6c9;
-  box-shadow:
-    inset 0 0 0 1px #e59b20,
-    var(--gold-edge);
+  border-color: #dfa92c;
+  box-shadow: var(--gold-edge);
   padding-inline: 14px;
   min-height: 44px;
 }
@@ -368,8 +367,8 @@ html:lang(bn) :is(h1, h2, h3) {
   right: 0;
   top: calc(100% + 10px);
   border-radius: 22px;
-  border: 2px solid white;
-  background: #e2f6ff;
+  border: 2px solid var(--line);
+  background: var(--ice);
   box-shadow: var(--shadow);
   padding: 6px;
   z-index: 6;
@@ -419,7 +418,7 @@ main.shell {
 }
 .today,
 .quick .link-btn {
-  border: 2px solid white;
+  border: 2px solid var(--line);
   border-radius: 24px;
   display: inline-flex;
   gap: 7px;
@@ -433,7 +432,7 @@ main.shell {
 }
 .today {
   color: #7a470f;
-  background: linear-gradient(#fffeea, #ffe49a);
+  background: #ffedbe;
 }
 .quick .link-btn {
   color: var(--ink);
@@ -456,13 +455,10 @@ main.shell {
   justify-content: center;
   gap: 3px;
   min-height: clamp(96px, 12.6vh, 122px);
-  border: 4px solid #fff;
+  border: 3px solid var(--line);
   border-radius: 20px;
-  box-shadow:
-    inset 0 0 0 1.5px #aad2e8,
-    inset 0 -3px 0 #aad2e8,
-    var(--shadow);
-  background: linear-gradient(135deg, white, #e0f4ff);
+  box-shadow: var(--shadow);
+  background: var(--ice);
   padding: 6px 4px 9px;
   line-height: 1.2;
   font-size: clamp(16px, 1.4vw, 20px);
@@ -506,9 +502,10 @@ main.shell {
   .word:not(:disabled):hover {
     border-color: #bfa8fc;
     box-shadow: 0 5px 0 #dbd1fb;
+    transform: translateY(-4px) rotate(-2deg);
   }
-  .activity-card:hover img {
-    transform: scale(1.06) rotate(-4deg);
+  .activity-card:hover .activity-icon {
+    transform: scale(1.08) rotate(-5deg);
   }
   .activity-card:hover .go {
     transform: translateX(3px);
@@ -522,10 +519,10 @@ main.shell {
 }
 .reward {
   text-align: center;
-  background: radial-gradient(ellipse at 50% 20%, #fffef3, #fff2c8 60%, #ffda75);
+  background: #ffedbe;
   color: #633707;
   box-shadow:
-    inset 0 0 0 2px #ffcf6a,
+    inset 0 0 0 2px #ecd28a,
     var(--shadow);
 }
 .reward p {
@@ -543,13 +540,13 @@ main.shell {
   margin: 20px 0;
 }
 dialog {
-  border: 4px solid white;
-  background: radial-gradient(circle at 50% 25%, #fff 10%, #d5f1ff);
+  border: 3px solid var(--line);
+  background: var(--ice);
   border-radius: 30px;
   padding: 0;
   width: min(410px, 90vw);
   color: var(--ink);
-  box-shadow: 0 18px 65px #14083e3b;
+  box-shadow: 0 8px 0 #d9c9a8;
 }
 dialog::backdrop {
   background: #1f1a426b;
@@ -659,10 +656,10 @@ dialog::backdrop {
     justify-content: space-around;
     gap: 4px;
     border: 0;
-    border-top: 3px solid white;
+    border-top: 3px solid var(--line);
     border-radius: 24px 24px 0 0;
-    background: linear-gradient(#fff, #def4ff);
-    box-shadow: 0 -3px 14px #1c517a30;
+    background: var(--ice);
+    box-shadow: 0 -4px 0 #e6d8bf;
     padding: 4px 8px max(6px, env(safe-area-inset-bottom));
   }
   .app-header nav a {

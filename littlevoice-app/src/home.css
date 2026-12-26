@@ -1,36 +1,25 @@
-/* The sky extends to the left of the scene, keeping the animals beside the greeting. */
+/* A flat sky banner with the hand-drawn friend scene beside the greeting. */
 .welcome {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: flex;
   align-items: center;
-  background: #bef1ff;
-  border: 5px solid #fff;
+  background: #bfe6ff;
+  border: 3px solid #a8d6f0;
   box-shadow: var(--shadow);
   border-radius: 30px;
   min-height: clamp(228px, 30.5vh, 302px);
   padding: clamp(14px, 2vh, 22px) 4%;
 }
-.welcome::before,
-.welcome::after {
-  content: '';
+.welcome-scene {
   position: absolute;
   z-index: -1;
-  inset: 0;
-  background: url('/meadow.webp') no-repeat;
-}
-.welcome::before {
-  background-size: 185% 113%;
-  background-position: left 75%;
-}
-.welcome::after {
-  inset: auto 0 -3% auto;
-  height: 113%;
-  aspect-ratio: 3;
-  max-width: 96%;
-  background-size: 100% 100%;
-  mask-image: linear-gradient(to right, transparent 3%, black 36%);
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 54%;
+  mask-image: linear-gradient(to right, transparent 2%, black 30%);
 }
 .welcome-copy {
   max-width: 48%;
@@ -49,10 +38,10 @@
   width: fit-content;
   margin: 0 0 10px;
   padding: 4px 13px;
-  background: linear-gradient(#fffef2, #ffecb4);
+  background: #fff3cf;
   color: #814e1e;
-  border: 2px solid white;
-  box-shadow: 0 3px 6px #28659c24;
+  border: 2px solid #ecd28a;
+  box-shadow: 0 3px 0 #e6d8bf;
   border-radius: 20px;
   font-weight: 900;
   font-size: 16px;
@@ -63,13 +52,8 @@
 .lets-talk {
   margin: clamp(12px, 2vh, 22px) 0 4px;
   padding: 9px 15px;
-  border: 3px solid white;
-  box-shadow:
-    inset 0 0 0 2px #7241c0,
-    inset 0 4px 3px #ffffffa8,
-    inset 0 -3px 3px #6425af,
-    0 3px #8444c1,
-    0 5px 12px #6403bc52;
+  border: 3px solid #7c4fd0;
+  box-shadow: 0 4px 0 #7c4fd0;
   font-size: 21px;
   font-weight: 950;
   gap: 10px;
@@ -81,28 +65,24 @@
   padding: 3px;
 }
 .talk {
-  --top: #e1beff;
-  --bottom: #ac7eed;
-  --rim: #9255d0;
-  --caption: #30165e;
+  --card: #e9dcff;
+  --rim: #b48ae0;
+  --caption: #4a2a7a;
 }
 .play {
-  --top: #8af4e3;
-  --bottom: #42d3ba;
-  --rim: #14ac9d;
-  --caption: #073f47;
+  --card: #d2f4ec;
+  --rim: #45cfc0;
+  --caption: #0f5a50;
 }
 .story {
-  --top: #ffc0ae;
-  --bottom: #ff907e;
-  --rim: #e96b62;
-  --caption: #672436;
+  --card: #ffe0d6;
+  --rim: #ff8a7a;
+  --caption: #8a3a2a;
 }
 .adventure {
-  --top: #ffe889;
-  --bottom: #ffbf41;
-  --rim: #f1a029;
-  --caption: #623207;
+  --card: #fff0c2;
+  --rim: #f0b73c;
+  --caption: #7a4d0f;
 }
 .activity-card {
   position: relative;
@@ -110,18 +90,20 @@
   flex-direction: column;
   align-items: center;
   padding: 4px 16px 14px;
-  background:
-    radial-gradient(ellipse 105% 62% at 4% -29%, #ffffff36 99%, transparent 100%),
-    radial-gradient(ellipse 95% 48% at 80% 114%, #ffffff23 99%, transparent 100%),
-    linear-gradient(165deg, var(--top), var(--bottom) 85%);
-  border: 4px solid white;
-  box-shadow:
-    inset 0 0 0 2px var(--rim),
-    inset 0 5px 2px #ffffff8c,
-    inset 0 -5px 3px var(--rim),
-    var(--shadow);
+  background: var(--card);
+  border: 3px solid var(--rim);
+  box-shadow: 0 5px 0 var(--rim);
   border-radius: 25px;
   color: var(--caption);
+}
+.activity-grid .activity-card:nth-child(odd) {
+  transform: rotate(-1.3deg);
+}
+.activity-grid .activity-card:nth-child(even) {
+  transform: rotate(1.3deg);
+}
+.activity-grid .activity-card:hover {
+  transform: translateY(-5px) rotate(0deg);
 }
 .activity-art {
   position: relative;
@@ -130,16 +112,15 @@
   display: grid;
   place-items: center;
 }
-.activity-card img {
+.activity-card .activity-icon {
   height: 100%;
-  object-fit: contain;
+  width: auto;
   user-select: none;
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.35, 1.5);
 }
-.activity-art img {
+.activity-art .activity-icon {
   position: absolute;
-  width: 90%;
-  filter: drop-shadow(0 3px 2px #37236425);
+  height: 92%;
 }
 .activity-copy {
   width: 100%;
@@ -181,7 +162,7 @@
   text-align: center;
   font-weight: 900;
 }
-.summary img {
+.summary .activity-icon {
   height: 120px;
 }
 .summary span {
@@ -204,8 +185,8 @@
   .welcome {
     min-height: 245px;
   }
-  .welcome::after {
-    height: 109%;
+  .welcome-scene {
+    width: 56%;
   }
 }
 @media (max-width: 1060px) {
@@ -229,9 +210,8 @@
   .welcome-copy {
     max-width: 51%;
   }
-  .welcome::after {
-    height: 106%;
-    max-width: 104%;
+  .welcome-scene {
+    width: 58%;
   }
   .lets-talk {
     font-size: 18px;
@@ -271,16 +251,10 @@
   .welcome-copy {
     max-width: 55%;
   }
-  .welcome::before {
-    background-size: 250% 107%;
-  }
-  .welcome::after {
-    /* Keep the fox at three quarters of the banner, even when a longer name wraps. */
-    left: 76%;
-    right: auto;
-    max-width: 225%;
-    transform: translateX(-71%);
-    mask-image: linear-gradient(to right, transparent 55%, black 57%);
+  .welcome-scene {
+    /* Keep the friend beside the greeting, even when a longer name wraps. */
+    width: 62%;
+    mask-image: linear-gradient(to right, transparent 6%, black 44%);
   }
   .greeting {
     font-size: 12px;
@@ -306,7 +280,7 @@
     padding: 2px 6px 11px;
   }
   .activity-art,
-  .summary img {
+  .summary .activity-icon {
     height: clamp(73px, min(23vw, 9vh), 114px);
   }
   .activity-copy {
@@ -382,6 +356,6 @@
 }
 .picked.panel {
   margin-top: 22px;
-  border: 4px solid white;
-  background: linear-gradient(white, #f0e8ff);
+  border: 3px solid #d9c8f2;
+  background: #f0e8ff;
 }

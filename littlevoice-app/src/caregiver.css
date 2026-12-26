@@ -33,13 +33,13 @@
   width: 64px;
   aspect-ratio: 1;
 }
-.cg-photo img {
+.cg-photo .friend-art {
   display: block;
   border: 3px solid white;
   border-radius: 50%;
   box-shadow: 0 2px 5px #97571045;
 }
-.cg-photo svg {
+.cg-photo svg.lucide {
   position: absolute;
   right: 0;
   bottom: 0;

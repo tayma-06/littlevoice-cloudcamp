@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, SkipForward, Sparkles, Star } from 'lucide-react'
 import type { Lang, State, Post, AttemptDetail, Observe } from './api'
 import { stopSpeech } from './speech'
+import { ActivityIcon } from './FriendArt'
 import './extras.css'
 import { Picture, type Tile } from './words'
 
@@ -166,7 +167,7 @@ export function Chooser({
           </p>
         </div>
         <ActivityArt>
-          <img src={'/' + mode + '.webp'} alt="" />
+          <ActivityIcon id={mode} />
         </ActivityArt>
       </div>
       <div className="act-choices">

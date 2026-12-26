@@ -67,12 +67,13 @@
 .act-intro .act-art {
   width: 27%;
 }
-.act-intro img {
+.act-intro .activity-icon {
   height: clamp(132px, 13vw, 170px);
+  width: auto;
   object-fit: contain;
   transform: rotate(4deg);
 }
-.act-art svg {
+.act-art svg.lucide {
   position: absolute;
   width: clamp(24px, 3vw, 42px);
   height: auto;
@@ -679,7 +680,7 @@
 .story-tools fieldset:first-child button {
   flex-direction: column;
 }
-.story-tools button img {
+.story-tools button .friend-art {
   border-radius: 12px;
   width: 72px;
 }
@@ -716,7 +717,7 @@
   box-shadow: 0 2px #d5a679;
   padding: 5px 9px;
 }
-.story-prompt img {
+.story-prompt .friend-art {
   width: 35px;
   border-radius: 8px;
 }
@@ -733,7 +734,7 @@
   gap: 12px;
   margin-top: 12px;
 }
-.story-library img {
+.story-library .friend-art {
   border-radius: 15px;
   width: 80px;
 }
@@ -774,7 +775,7 @@
 .books button:first-child {
   flex: 1;
 }
-.books img {
+.books .friend-art {
   width: 44px;
   height: 44px;
   border-radius: 12px;
@@ -786,7 +787,7 @@
     gap: 2px;
     min-height: 44px;
   }
-  .story-tools fieldset:first-child img {
+  .story-tools fieldset:first-child .friend-art {
     width: 56px;
   }
   .act-choices button > svg {

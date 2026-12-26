@@ -135,7 +135,7 @@ export function validate(path, body) {
       return {id:id(body.id)}
     case '/friend':
       fields(body,['friend','outfit','scene'])
-      return {friend:choice(body.friend,['fox','bunny','pip']),
+      return {friend:choice(({fox:'puppy',pip:'kitten'})[body.friend]||body.friend,['puppy','bunny','kitten']),
         outfit:choice(body.outfit??'',['','hat','crown','bow','glasses','flower']),
         scene:choice(body.scene??'park',['park','garden','kitchen','market','sea'])}
     case '/report':

@@ -3,11 +3,12 @@ import { ArrowRight, Cookie, Moon, Music2 } from 'lucide-react'
 import type { Lang, Post, State } from './api'
 import { friendLines } from './activityContent.mjs'
 import { translate } from './ActivityUI'
+import { friendIds, FriendArt } from './FriendArt'
 
 export const friends = [
-  ['fox', 'Foxy', 'ফক্সি'],
+  ['puppy', 'Milo', 'মাইলো'],
   ['bunny', 'Bunny', 'বানি'],
-  ['pip', 'Pip', 'পিপ'],
+  ['kitten', 'Mimi', 'মিমি'],
 ] as const
 export const outfits: Record<string, string> = {
   hat: '🎩',
@@ -84,7 +85,7 @@ export function Companion({
           ))}
         </span>
         <button className="friend-body" data-mood={mood} onClick={() => act('hello')}>
-          <img src={'/scene-' + index * 3 + '.webp'} alt={t(friends[index][1], friends[index][2])} />
+          <FriendArt friend={friendIds[index]} label={t(friends[index][1], friends[index][2])} />
           {outfit && (
             <span className="friend-outfit" data-outfit={outfit} aria-hidden="true">
               {outfits[outfit]}
@@ -118,7 +119,7 @@ export function Companion({
       <div className="friend-choices" role="group" aria-label={t('Choose your friend', 'তোমার বন্ধু বেছে নাও')}>
         {friends.map(([id, en, bn], i) => (
           <button key={id} aria-pressed={friend === id} onClick={() => save({ friend: id })}>
-            <img src={'/scene-' + i * 3 + '.webp'} alt="" />
+            <FriendArt friend={friendIds[i]} />
             {t(en, bn)}
           </button>
         ))}

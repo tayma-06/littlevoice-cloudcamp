@@ -34,7 +34,7 @@ function fresh(): Stored {
       favorites: [],
       routines: [],
       plan: null,
-      friend: 'fox',
+      friend: 'puppy',
       outfit: '',
       scene: 'park',
       content: { off: [], lines: [], guides: [], signs: [] },

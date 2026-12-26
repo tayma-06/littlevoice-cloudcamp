@@ -54,7 +54,7 @@ The state also includes `childId`, `consent`, `consentVersion`, `preferences`, `
 | `POST /api/learning/interest` | Caregiver only. Send `tag` and `choice` as `auto`, `favorite` or `hidden`. |
 | `POST /api/learning/difficulty` | Caregiver only. Send `level` as `auto`, `gentle`, `steady` or `stretch`. |
 | `POST /api/sync` | Requires `sync` and `history`. Send one queued `event` with its `key`, `at` and consent `version`. A repeated key has no effect. |
-| `POST /api/friend` | Send `friend` as `fox`, `bunny` or `pip`, with optional `outfit` and `scene`. |
+| `POST /api/friend` | Send `friend` as `puppy`, `bunny` or `kitten`, with optional `outfit` and `scene`. |
 | `GET /api/sign/{id}` | Play a published sign video. Drafts return 404. |
 | `POST /api/review` | Send `attempt`, `en` and optional `bn`. Queues the request with an ID and timestamp. |
 | `POST /api/unlock` | Send `pin` as a string of 4–8 digits. Sets the initial PIN or verifies it. |

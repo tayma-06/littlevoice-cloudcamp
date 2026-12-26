@@ -31,6 +31,7 @@ import { Board, Understand } from './Talk'
 import { Activities } from './Activities'
 import { Caregiver } from './Caregiver'
 import { Companion, friends } from './Companion'
+import { friendIds, FriendArt, ActivityIcon } from './FriendArt'
 import './access.css'
 import './extras.css'
 
@@ -353,8 +354,8 @@ function App() {
         )}
         {page === 'home' && (
           <>
-            <section className="welcome" data-friend={state.friend}>
-              {companion!==0 && <img className="other-friend" src={'/scene-'+(companion*3)+'.webp'} alt={t(friends[companion][1],friends[companion][2])}/>}
+            <section className="welcome">
+              <FriendArt friend={friendIds[companion]} place="forest" className="welcome-scene" />
               <div className="welcome-copy">
                 <h1>
                   <span className="greeting">
@@ -391,7 +392,7 @@ function App() {
                   <a key={id} href={'#' + id} className={'activity-card ' + id}>
                     {planPage===id && <span className="recommended"><StarIcon size={15}/>{t('Today’s plan','আজকের কাজ')}</span>}
                     <div className="activity-art">
-                      <img src={'/' + id + '.webp'} alt="" draggable={false} />
+                      <ActivityIcon id={id} />
                     </div>
                     <div className="activity-copy">
                       <h3>{t(en, bn)}</h3>
@@ -504,7 +505,7 @@ function App() {
             <div className="activity-grid">
               {activities.map(([id, en, bn]) => (
                 <a key={id} className={'activity-card summary ' + id} href={'#' + id}>
-                  <img src={'/' + id + '.webp'} alt="" />
+                  <ActivityIcon id={id} />
                   <h3>{t(en, bn)}</h3>
                   <span>
                     <StarIcon />

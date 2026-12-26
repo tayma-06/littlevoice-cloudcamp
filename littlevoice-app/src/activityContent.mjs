@@ -162,9 +162,9 @@ export const friendLines = {
 export const sequence = ['Then pick', 'তারপর বেছে নাও']
 /** @type {Pair[]} */
 export const friends = [
-  ['Foxy', 'ফক্সি'],
+  ['Milo', 'মাইলো'],
   ['Bunny', 'বানি'],
-  ['Pip', 'পিপ'],
+  ['Mimi', 'মিমি'],
 ]
 
 /** @type {Pair[]} */

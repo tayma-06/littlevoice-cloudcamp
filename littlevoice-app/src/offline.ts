@@ -7,7 +7,7 @@ type Pending={key:string;child:string;version:string;at:number;event:Omit<Usage,
 const off={record:false,learn:false,saveAudio:false,camera:false,history:false,sync:false,sharing:false}
 const guest:State={
   name:'Rumi', childId:'', goal:3,pinSet:true,unlocked:false,mic:false,offline:true,
-  words:[],events:[],reviews:[],pending:0,consent:off,consentVersion:'',favorites:[],friend:'fox',outfit:'',scene:'park',routines:[],content:{off:[],lines:[],guides:[],signs:[]},plan:null,learning:buildLearning(),
+  words:[],events:[],reviews:[],pending:0,consent:off,consentVersion:'',favorites:[],friend:'puppy',outfit:'',scene:'park',routines:[],content:{off:[],lines:[],guides:[],signs:[]},plan:null,learning:buildLearning(),
   preferences:{age:'',language:'bn',mode:'mixed',topics:'',baseline:'',notes:'',length:5,volume:85,large:false,reduced:false,reminder:''}
 }
 function pending():Pending[] {

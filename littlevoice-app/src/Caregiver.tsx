@@ -18,6 +18,7 @@ import {
 import { browserOnly, type Lang, type State, type Post, type Word } from './api'
 import { LearningProfile } from './LearningProfile'
 import { Picture } from './words'
+import { friendIds, FriendArt } from './FriendArt'
 import {Permissions, Preferences, Profiles, Report} from './ProfileSettings'
 import {Favorites,TileMedia} from './TileTools'
 import {Interpreter} from './Interpreter'
@@ -37,10 +38,11 @@ type Props = {
 }
 type Tab = 'activity' | 'learning' | 'review' | 'words' | 'profile' | 'speech' | 'plan' | 'routine'
 
-function ProfilePicture() {
+function ProfilePicture({ friend }: { friend: string }) {
+  const index = Math.max(0, friendIds.indexOf(friend as (typeof friendIds)[number]))
   return (
     <span className="cg-photo" aria-hidden="true">
-      <img src="/scene-0.webp" alt="" />
+      <FriendArt friend={friendIds[index]} />
       <LockKeyhole />
     </span>
   )
@@ -123,7 +125,7 @@ export function Caregiver({ lang, state, name, stars, post, exit, label,speak }:
     return (
       <form className="panel cg cg-pin" onSubmit={unlock}>
         <div className="cg-intro">
-          <ProfilePicture />
+          <ProfilePicture friend={state.friend} />
           <h2>
             {state.pinSet
               ? t('Caregiver PIN', 'অভিভাবকের পিন')
@@ -272,7 +274,7 @@ export function Caregiver({ lang, state, name, stars, post, exit, label,speak }:
     <div className="cg">
       <section className="panel cg-profile">
         <div className="cg-person">
-          <ProfilePicture />
+          <ProfilePicture friend={state.friend} />
           <div>
             <h2>{name}</h2>
             <p>{t('PIN protected', 'পিন সুরক্ষিত')}</p>

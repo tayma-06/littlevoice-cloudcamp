@@ -183,22 +183,22 @@
   place-items: center;
   min-height: 270px;
   overflow: hidden;
-  border: 4px solid #fff;
+  border: 3px solid var(--line);
   border-radius: 26px;
-  background: linear-gradient(#a6e3ff 58%, #8ed672 58%);
+  background: linear-gradient(#cdeaff 62%, #9ada85 62%);
   box-shadow: var(--shadow);
 }
 .friend-scene[data-scene='garden'] {
-  background: linear-gradient(#ffe3ef 58%, #7fcf7a 58%);
+  background: linear-gradient(#ffe3ef 58%, #9ada85 58%);
 }
 .friend-scene[data-scene='kitchen'] {
-  background: linear-gradient(#fff0c9 62%, #dba66f 62%);
+  background: linear-gradient(#fff0c9 62%, #e8c493 62%);
 }
 .friend-scene[data-scene='market'] {
-  background: linear-gradient(#ffe0c2 62%, #d9c6a8 62%);
+  background: linear-gradient(#ffe0c2 62%, #e3d2b8 62%);
 }
 .friend-scene[data-scene='sea'] {
-  background: linear-gradient(#63c8ef, #1f7fc0 80%, #ecd9a0 80%);
+  background: linear-gradient(#8fd4f2, #4fb3e3 80%, #f7dd9c 80%);
 }
 .friend-scene i {
   font-style: normal;
@@ -236,12 +236,24 @@
   background: none;
   margin-top: 34px;
 }
-.friend-body img {
+.friend-body .friend-art {
   display: block;
-  width: clamp(130px, 22vw, 176px);
-  border-radius: 50%;
-  border: 5px solid #fff;
-  box-shadow: var(--shadow);
+  width: clamp(150px, 24vw, 200px);
+  height: auto;
+  animation: friend-bob 3.4s ease-in-out infinite;
+}
+.welcome-scene {
+  animation: welcome-bob 4s ease-in-out infinite;
+}
+@keyframes friend-bob {
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+@keyframes welcome-bob {
+  50% {
+    transform: translateY(-5px);
+  }
 }
 .friend-outfit {
   position: absolute;
@@ -311,7 +323,7 @@
   background: #eee4ff;
   color: var(--purple);
 }
-.friend-choices :is(img, span) {
+.friend-choices :is(.friend-art, span) {
   width: 52px;
   height: 52px;
   border-radius: 14px;

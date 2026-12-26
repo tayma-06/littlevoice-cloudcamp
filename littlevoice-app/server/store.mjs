@@ -75,7 +75,7 @@ export class Households {
     }
     columns('households',{
       account:'TEXT REFERENCES households(id) ON DELETE CASCADE',active:'TEXT',consent:"TEXT NOT NULL DEFAULT '{}'",
-      version:'TEXT',preferences:'TEXT',routines:'TEXT',favorites:"TEXT NOT NULL DEFAULT '[]'",friend:"TEXT NOT NULL DEFAULT 'fox'",
+      version:'TEXT',preferences:'TEXT',routines:'TEXT',favorites:"TEXT NOT NULL DEFAULT '[]'",friend:"TEXT NOT NULL DEFAULT 'puppy'",
       outfit:"TEXT NOT NULL DEFAULT ''",scene:"TEXT NOT NULL DEFAULT 'park'"
     })
     columns('words',{photo:'TEXT',audio:'TEXT',language:'TEXT'})
@@ -441,7 +441,7 @@ export class Households {
       consent,consentVersion:row.version,
       favorites:JSON.parse(row.favorites),
       routines:row.routines?JSON.parse(open(row.routines)):[],
-      friend:row.friend,outfit:row.outfit,scene:row.scene,
+      friend:({fox:'puppy',pip:'kitten'})[row.friend]||row.friend,outfit:row.outfit,scene:row.scene,
       content:publicContent(this.db),
       plan:dailyPlan(this.db,id,now),
       ...(unlocked && {
