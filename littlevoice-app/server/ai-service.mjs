@@ -23,7 +23,7 @@ export async function aiTranscribe({ audio, mimeType, language }, options = {}) 
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ audio, mimeType, language, model: safe(env.STT_MODEL) || 'small' }),
-  }, { ...options, timeout: 120000, maxBytes: 1024 * 1024 })
+  }, { ...options, timeout: options.timeout ?? 45000, maxBytes: 1024 * 1024 })
 }
 
 export async function aiSynthesize({ text, language, rate = 0.9 }, options = {}) {
@@ -33,7 +33,7 @@ export async function aiSynthesize({ text, language, rate = 0.9 }, options = {})
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, language, rate,
       voice: language === 'bn' ? safe(env.TTS_VOICE_BN) : safe(env.TTS_VOICE_EN) }),
-  }, { ...options, timeout: 30000, maxBytes: 6 * 1024 * 1024 })
+  }, { ...options, timeout: options.timeout ?? 20000, maxBytes: 6 * 1024 * 1024 })
 }
 
 export async function aiEmbed(texts, options = {}) {
@@ -42,5 +42,5 @@ export async function aiEmbed(texts, options = {}) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ texts, model: safe(env.EMBEDDING_MODEL) || 'paraphrase-multilingual-MiniLM-L12-v2' }),
-  }, { ...options, timeout: 120000, maxBytes: 8 * 1024 * 1024 })
+  }, { ...options, timeout: options.timeout ?? 30000, maxBytes: 8 * 1024 * 1024 })
 }

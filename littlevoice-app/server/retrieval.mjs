@@ -1,5 +1,8 @@
 ﻿import { aiEmbed } from './ai-service.mjs'
 
+const _cache = new Map()
+const CACHE_MAX = 200
+
 function normalize(text) {
   return String(text || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').trim()
 }
@@ -19,6 +22,9 @@ export async function semanticRanks(text, words, context = 'none', options = {})
   const query = normalize(text)
   if (!query) return { status: 'empty', ids: [] }
   const items = words.map((w) => ({ id: w.id, text: [w.en, w.bn, w.alias, ...(w.title || []), context].filter(Boolean).join(' | ') }))
+  const key = query + '\u0000' + context + '\u0000' + items.map(i => i.id).join(',')
+  const hit = _cache.get(key)
+  if (hit) return hit
   try {
     const texts = [query, ...items.map(i => i.text)]
     const vectors = []
@@ -37,7 +43,10 @@ export async function semanticRanks(text, words, context = 'none', options = {})
       .filter(s => Number.isFinite(s.score))
       .sort((a, b) => b.score - a.score)
     const top = scored.filter(s => s.score >= 0.35).slice(0, 5)
-    return { status: top.length ? 'ok' : 'low_confidence', ids: top.map(s => s.id), scores: Object.fromEntries(scored.slice(0, 8).map(s => [s.id, Number(s.score.toFixed(4))])) }
+    const out = { status: top.length ? 'ok' : 'low_confidence', ids: top.map(s => s.id), scores: Object.fromEntries(scored.slice(0, 8).map(s => [s.id, Number(s.score.toFixed(4))])) }
+    _cache.set(key, out)
+    while (_cache.size > CACHE_MAX) _cache.delete(_cache.keys().next().value)
+    return out
   } catch (error) {
     return { status: 'error', ids: [], error: error?.name === 'TimeoutError' ? 'timeout' : 'unavailable' }
   }

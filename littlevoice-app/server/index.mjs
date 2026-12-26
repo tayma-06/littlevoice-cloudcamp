@@ -241,8 +241,9 @@ export function createApp({
       const release = limitProvider(session.id, time)
       try {
         const words = [...baseWords, ...db.words(session.id)]
+        const semanticPromise = ai.semanticRanks(data.text, words, data.context, { env: process.env }).catch(() => ({ status: 'error' }))
         let candidates = retrieve(data.text, words, data.context)
-        const semantic = await ai.semanticRanks(data.text, words, data.context, { env: process.env }).catch(() => ({ status: 'error' }))
+        const semantic = await semanticPromise
         const ids = [...new Set([...candidates.map(w => w.id), ...(semantic.ids || [])])]
         candidates = ids.map(id => words.find(w => w.id === id)).filter(Boolean).slice(0, 5)
         activeSession()
