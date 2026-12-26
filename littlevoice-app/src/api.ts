@@ -9,7 +9,7 @@ export type AttemptDetail = {
   level: number
   audio?: string
 }
-export type Consent = Record<'record'|'learn'|'saveAudio'|'camera'|'history'|'sharing'|'sync', boolean>
+export type Consent = Record<'record'|'learn'|'saveAudio'|'camera'|'history'|'sharing'|'sync', boolean> & { text?: boolean; speech?: boolean }
 export type Preferences = {
   age: string
   language: Lang|'mixed'
@@ -138,14 +138,16 @@ export class ApiError extends Error {
 }
 // The local server only answers on this device, so any other address is a static copy of the app.
 export const browserOnly = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)
-export async function request<T>(path: string, data?: object, childId = active): Promise<T> {
+export async function request<T>(path: string, data?: object, childId = active, signal?: AbortSignal): Promise<T> {
+  if (browserOnly && ['/interpret','/speech/transcribe','/speech/status','/ai/status'].includes(path)) throw new ApiError('Local AI needs the application running on this device.', 503)
   if (browserOnly) return (await import('./browser')).browserRequest(path, data) as Promise<T>
   const res = await fetch(
     '/api' + path,
     data === undefined
-      ? { cache: 'no-store' }
+      ? { cache: 'no-store', signal, headers: childId ? { 'X-LV-Child': childId } : {} }
       : {
           method: 'POST',
+          signal,
           headers: { 'Content-Type': 'application/json', ...(childId && {'X-LV-Child':childId}) },
           body: JSON.stringify(data),
         },

@@ -140,6 +140,8 @@ export class Households {
 
   setConsent(owner, consent, now) {
     const previous=this.consent(owner)
+    consent={...previous,...consent}
+    if((!consent.record&&(consent.learn||consent.saveAudio)) || (consent.sync&&!consent.history)) throw new RequestError('Invalid permission combination.',400)
     if(!consent.learn && previous.learn) clearSpeech(this.db,owner)
     if(!consent.saveAudio && previous.saveAudio){
       clearSpeech(this.db,owner,true)

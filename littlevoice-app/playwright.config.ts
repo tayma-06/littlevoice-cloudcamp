@@ -9,7 +9,7 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:' + port, channel: process.env.BROWSER_CHANNEL || 'chrome' },
   webServer: {
     command: 'node server/index.mjs',
-    env: { PORT: port, LITTLEVOICE_DB: ':memory:', LITTLEVOICE_MODEL: '', LITTLEVOICE_ADMIN_CODE: 'browser-test-admin-code' },
+    env: { PORT: port, LITTLEVOICE_DB: ':memory:', LITTLEVOICE_MODEL: '', EMBEDDING_PROVIDER: '', LLM_PROVIDER: '', STT_PROVIDER: 'faster-whisper', LITTLEVOICE_ADMIN_CODE: 'browser-test-admin-code' },
     url: 'http://127.0.0.1:' + port,
     reuseExistingServer: false,
   },

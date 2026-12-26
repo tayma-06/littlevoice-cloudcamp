@@ -19,6 +19,7 @@ import { browserOnly, type Lang, type State, type Post, type Word } from './api'
 import { LearningProfile } from './LearningProfile'
 import { Picture } from './words'
 import { friendIds, FriendArt } from './FriendArt'
+import {SpeechDiagnostics} from './SpeechDiagnostics'
 import {Permissions, Preferences, Profiles, Report} from './ProfileSettings'
 import {Favorites,TileMedia} from './TileTools'
 import {Interpreter} from './Interpreter'
@@ -474,6 +475,7 @@ export function Caregiver({ lang, state, name, stars, post, exit, label,speak }:
               : <Profiles {...tools}/>}
             <Permissions {...tools}/>
             <Preferences {...tools}/>
+            <SpeechDiagnostics lang={lang}/>
             {!browserOnly && <Report {...tools}/>}
             {!browserOnly && <div className="cg-form cg-item">
               <h3>{t('Delete this child’s data','এই শিশুর তথ্য মুছুন')}</h3>

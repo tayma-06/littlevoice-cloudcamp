@@ -440,7 +440,7 @@ function App() {
           </>
         )}
         {page === 'words' && <Board {...props} favorites={state.favorites} signs={state.content.signs} initial={initial} change={() => go('talk')} />}
-        {page === 'talk' && <Understand {...props} mic={state.consent.record} post={post} change={() => go('words')} />}
+        {page === 'talk' && <Understand {...props} mic={state.mic && state.consent.record} post={post} change={() => go('words')} />}
         {resting(page) && <div className="panel"><h2>{t('This activity is resting. Pick another one.','এই কাজটি এখন বন্ধ আছে। অন্য একটি বেছে নাও।')}</h2></div>}
         {page === 'admin' && <Suspense fallback={<p role="status">{t('Getting ready…','প্রস্তুত হচ্ছে…')}</p>}><Admin lang={lang}/></Suspense>}
         {(page === 'play' || page === 'story' || page === 'adventure') && !resting(page) && (
