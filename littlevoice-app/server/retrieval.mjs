@@ -1,0 +1,44 @@
+﻿import { aiEmbed } from './ai-service.mjs'
+
+function normalize(text) {
+  return String(text || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').trim()
+}
+
+function cosine(a, b) {
+  let dot = 0
+  let aa = 0
+  let bb = 0
+  const n = Math.min(a.length, b.length)
+  for (let i = 0; i < n; i++) { dot += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i] }
+  return aa && bb ? dot / (Math.sqrt(aa) * Math.sqrt(bb)) : 0
+}
+
+export async function semanticRanks(text, words, context = 'none', options = {}) {
+  const env = options.env || process.env
+  if ((env.EMBEDDING_PROVIDER || '').toLowerCase() !== 'sentence-transformers') return { status: 'disabled', ids: [] }
+  const query = normalize(text)
+  if (!query) return { status: 'empty', ids: [] }
+  const items = words.map((w) => ({ id: w.id, text: [w.en, w.bn, w.alias, ...(w.title || []), context].filter(Boolean).join(' | ') }))
+  try {
+    const texts = [query, ...items.map(i => i.text)]
+    const vectors = []
+    let dimensions
+    for (let offset = 0; offset < texts.length; offset += 256) {
+      const batch = texts.slice(offset, offset + 256)
+      const result = await (options.embed || aiEmbed)(batch, { ...options, env })
+      if (!Array.isArray(result.vectors) || result.vectors.length !== batch.length) throw new Error('Invalid embedding count')
+      dimensions ??= result.vectors[0]?.length
+      if (!dimensions || result.vectors.some(v => !Array.isArray(v) || v.length !== dimensions || v.some(n => !Number.isFinite(n)))) throw new Error('Invalid embedding dimensions')
+      vectors.push(...result.vectors)
+    }
+    const q = vectors[0]
+    if (!q) return { status: 'error', ids: [] }
+    const scored = items.map((item, i) => ({ id: item.id, score: cosine(q, vectors[i + 1] || []) }))
+      .filter(s => Number.isFinite(s.score))
+      .sort((a, b) => b.score - a.score)
+    const top = scored.filter(s => s.score >= 0.35).slice(0, 5)
+    return { status: top.length ? 'ok' : 'low_confidence', ids: top.map(s => s.id), scores: Object.fromEntries(scored.slice(0, 8).map(s => [s.id, Number(s.score.toFixed(4))])) }
+  } catch (error) {
+    return { status: 'error', ids: [], error: error?.name === 'TimeoutError' ? 'timeout' : 'unavailable' }
+  }
+}

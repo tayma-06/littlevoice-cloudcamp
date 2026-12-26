@@ -35,7 +35,7 @@ export function Preferences({state,lang,busy,save}:Tools) {
       notes:data.get('notes'),baseline:data.get('baseline'),reminder:data.get('reminder'),
       length:Number(data.get('length')),volume:Number(data.get('volume')),reduced:data.has('reduced'),large:data.has('large')
     }
-    void save('/profile',{name:data.get('name'),goal:Number(data.get('goal')),preferences},t('Settings saved.','সেটিংস সংরক্ষিত হয়েছে।'))
+    void save('/profile',{name:data.get('name'),goal:Number(data.get('goal')),mic:data.has('mic'),preferences},t('Settings saved.','সেটিংস সংরক্ষিত হয়েছে।'))
   }}>
     <h2>{t('Practice settings','অনুশীলনের সেটিংস')}</h2>
     <div className="cg-fields">
@@ -78,6 +78,7 @@ export function Preferences({state,lang,busy,save}:Tools) {
       <label>{t('Volume','শব্দের মাত্রা')}<input type="range" name="volume" min={0} max={100} defaultValue={p.volume}/></label>
     </div>
     <div className="cg-fields">
+      <label className="cg-mic"><input type="checkbox" name="mic" defaultChecked={state.mic}/>{t('Enable microphone input','মাইক্রোফোন চালু করুন')}</label>
       <label className="cg-mic"><input type="checkbox" name="reduced" defaultChecked={p.reduced}/>{t('Reduce motion','নড়াচড়া কমান')}</label>
       <label className="cg-mic"><input type="checkbox" name="large" defaultChecked={p.large}/>{t('Large picture buttons','বড় ছবির বোতাম')}</label>
     </div>
@@ -113,7 +114,8 @@ export function Permissions({state,lang,busy,save}:Tools) {
   const t=(en:string,bn:string)=>lang==='bn'?bn:en
   const [draft,setDraft]=useState(state.consent)
   const [confirm,setConfirm]=useState(false)
-  const labels:Record<keyof Consent,[string,string]>={
+  const labels:Partial<Record<keyof Consent,[string,string]>>={
+    text:[t('External text processing','বাইরের সেবায় লেখা প্রক্রিয়াকরণ'),t('Allow a configured external model to process text and approved vocabulary. Local speech and embeddings do not need this.','নির্ধারিত বাইরের মডেলে লেখা ও অনুমোদিত শব্দ পাঠানোর অনুমতি। স্থানীয় কথার স্বীকৃতি ও শব্দ মেলাতে এটি লাগে না।')],
     history:[t('Practice history','অনুশীলনের ইতিহাস'),t('Keep up to 90 days of activities, responses and cues. Save story choices on this browser.','৯০ দিন পর্যন্ত কাজ, উত্তর ও ইশারা রাখুন। এই ব্রাউজারে পছন্দের গল্প রাখুন।')],
     record:[t('Microphone','মাইক্রোফোন'),t('Allow voluntary, short recordings for practice and matching. Stop if the child declines. Dictation only runs on supported devices locally.','শিশুর সম্মতিতে ছোট রেকর্ডিং ও অনুশীলন। শিশু না চাইলে থামুন। সমর্থিত ডিভাইসেই কণ্ঠ থেকে লেখা হবে।')],
     learn:[t('Personal speech dictionary','ব্যক্তিগত কথার অভিধান'),t('Keep confirmed sound patterns on this server until removed. No shared training.','নিশ্চিত করা শব্দের বৈশিষ্ট্য মুছে ফেলা পর্যন্ত এই সার্ভারে থাকবে। অন্যদের জন্য ব্যবহার হবে না।')],
@@ -122,7 +124,7 @@ export function Permissions({state,lang,busy,save}:Tools) {
     sync:[t('Offline board and sync','অফলাইন বোর্ড ও সিঙ্ক'),t('Keep custom text and routines in this browser and sync queued activity when reconnected. Photos and recordings stay out of the offline copy.','নিজস্ব লেখা ও রুটিন ব্রাউজারে রাখুন। সংযোগ ফিরলে কাজ সিঙ্ক করুন। ছবি ও অডিও অফলাইনে রাখা হবে না।')],
     sharing:[t('Care team invitations','সহায়তাকারীদের আমন্ত্রণ'),t('Enable invitations. Each person needs a code. Choose their records and recording access separately in Care plan.','আমন্ত্রণ চালু করুন। প্রত্যেকের আলাদা কোড লাগবে। পরিকল্পনা থেকে তথ্য ও অডিও আলাদাভাবে বেছে দিন।')]
   }
-  const serverOnly=['learn','saveAudio','sync','sharing']
+  const serverOnly=['text','learn','saveAudio','sync','sharing']
   const keys=(Object.keys(labels) as (keyof Consent)[]).filter(key=>!browserOnly||!serverOnly.includes(key))
   const withdrawals=keys.filter(k=>state.consent[k]&&!draft[k])
   return <form className="cg-form cg-item" onSubmit={async e=>{
@@ -133,20 +135,20 @@ export function Permissions({state,lang,busy,save}:Tools) {
     <h2><ShieldCheck size={24}/> {t('Permissions and privacy','অনুমতি ও গোপনীয়তা')}</h2>
     <p>{t('All permissions are optional. Turn a permission off to erase the associated saved data or revoke access.','সব অনুমতি ঐচ্ছিক। অনুমতি বন্ধ করলে সংশ্লিষ্ট তথ্য মুছে যাবে বা প্রবেশাধিকার বাতিল হবে।')}</p>
     <div className="permission-list">{keys.map(key=><label className="cg-mic" key={key}>
-      <input name={key} type="checkbox" checked={draft[key]} disabled={(!draft.record&&(key==='learn'||key==='saveAudio'))||(!draft.history&&key==='sync')} onChange={e=>{
+      <input name={key} type="checkbox" checked={Boolean(draft[key])} disabled={(!draft.record&&(key==='learn'||key==='saveAudio'))||(!draft.history&&key==='sync')} onChange={e=>{
         const next={...draft,[key]:e.target.checked}
         if(!next.record) {next.learn=false;next.saveAudio=false}
         if(!next.history) next.sync=false
         setConfirm(false)
         setDraft(next)
       }}/>
-      <span>{labels[key][0]}<small>{labels[key][1]}</small></span>
+      <span>{labels[key]![0]}<small>{labels[key]![1]}</small></span>
     </label>)}</div>
-    {confirm && <p className="cg-error" role="alert">{t('Permanently remove data or access for','তথ্য বা প্রবেশাধিকার স্থায়ীভাবে মুছুন')} {withdrawals.map(k=>labels[k][0]).join(', ')}?</p>}
+    {confirm && <p className="cg-error" role="alert">{t('Permanently remove data or access for','তথ্য বা প্রবেশাধিকার স্থায়ীভাবে মুছুন')} {withdrawals.map(k=>labels[k]![0]).join(', ')}?</p>}
     <button className="primary" disabled={busy}>{confirm?t('Confirm removal','মুছে ফেলুন'):t('Save permissions','অনুমতি সংরক্ষণ করুন')}</button>
     <details><summary>{t('Permission history','অনুমতির ইতিহাস')}</summary>
       {!state.consentHistory?.length && <p>{t('No permissions saved yet.','এখনও কোনো অনুমতি দেওয়া হয়নি।')}</p>}
-      {state.consentHistory?.map(({at,consent},i)=><p key={i}>{new Date(at).toLocaleString(lang)} · {keys.filter(k=>consent[k]).map(k=>labels[k][0]).join(', ')||t('All off','সব বন্ধ')}</p>)}
+      {state.consentHistory?.map(({at,consent},i)=><p key={i}>{new Date(at).toLocaleString(lang)} · {keys.filter(k=>consent[k]).map(k=>labels[k]![0]).join(', ')||t('All off','সব বন্ধ')}</p>)}
     </details>
   </form>
 }

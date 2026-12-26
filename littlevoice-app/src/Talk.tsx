@@ -21,6 +21,7 @@ import { request, type Lang, type Post, type Sign, type Usage } from './api'
 import { title, phrase, Picture, type Tile } from './words'
 import { findMatches } from './match.mjs'
 import { Recognition, speechLocale, type SpeechEngine } from './speech'
+import { AudioInput } from './AudioInput'
 import './talk.css'
 
 type Props = {
@@ -37,8 +38,8 @@ const lists:Record<string,string[]>={
 }
 export function Board({ lang, words, speak, record, change, initial,favorites,signs }: Props & { initial?: Tile; favorites:string[]; signs:Sign[] }) {
   const [showing, show] = useState<Sign>()
-  const lineSigns=signs.filter(s=>line.some(w=>w.id===s.word))
   const [line, setLine] = useState<Tile[]>(initial ? [initial] : [])
+  const lineSigns=signs.filter(s=>line.some(w=>w.id===s.word))
   const [group, setGroup] = useState<'all' | 'favorites' | Tile['category']>('all')
   const [sent, setSent] = useState(false)
   const tray = useRef<HTMLDivElement>(null)
@@ -208,6 +209,9 @@ export function Understand({
   const [saving, setSaving] = useState(false)
   const ear = useRef<SpeechEngine | null>(null)
   const ticket = useRef(0)
+  const pending = useRef<AbortController | null>(null)
+  const [revision, setRevision] = useState(0)
+  const [dictation, setDictation] = useState(false)
   const t = (en: string, bn: string) => (lang === 'bn' ? bn : en)
   const chosen = matches[0]
   const input = useRef<HTMLInputElement>(null)
@@ -219,10 +223,13 @@ export function Understand({
       ear.current?.abort()
       ear.current = null
       ticket.current++
+      pending.current?.abort()
     }
   },[mic])
   function edit(value: string) {
     ticket.current++
+    pending.current?.abort()
+    setRevision(v => v + 1)
     setText(value)
     setMatches([])
     setPhase('idle')
@@ -281,19 +288,14 @@ export function Understand({
     const id = ticket.current
     setPhase('search')
     let results: Tile[] = findMatches(value, words)
-    if (results.length > 1) {
-      try {
-        const candidates = results.map(({ id, en, bn, alias }) => ({ id, en, bn, alias }))
-        const ranked = await request<{ model: boolean; ids: string[] }>('/rank', { text: value, candidates })
-        if (id !== ticket.current) return
-        if (ranked.model) {
-          results = [...results].sort((a, b) => ranked.ids.indexOf(a.id) - ranked.ids.indexOf(b.id))
-          setModel(true)
-        }
-      } catch {
-        /* Keep the verified matches in local order. */
-      }
-    }
+    const controller = new AbortController()
+    pending.current = controller
+    try {
+      const result = await request<{ model: boolean; candidates: { id: string }[] }>('/interpret', { text: value, language: lang, context: 'none' }, undefined, controller.signal)
+      if (id !== ticket.current) return
+      results = result.candidates.map(c => words.find(w => w.id === c.id)).filter((w): w is Tile => Boolean(w))
+      setModel(result.model)
+    } catch { /* Keep deterministic approved matches when local AI is unavailable. */ }
     if (id === ticket.current) {
       setMatches(results)
       setPhase('suggest')
@@ -370,7 +372,7 @@ export function Understand({
               aria-label={t('Your words', 'তোমার কথা')}
               onChange={(e) => edit(e.target.value)}
             />
-            <button
+            {dictation && <button
               type="button"
               onClick={listen}
               className="mic-btn"
@@ -378,13 +380,15 @@ export function Understand({
               aria-pressed={listening}
             >
               {listening ? <Square /> : <Mic />}
-            </button>
+            </button>}
+            {!dictation && <AudioInput lang={lang} allowed={mic} revision={revision} onTranscript={edit} onStart={() => edit('')} />}
           </div>
           <button className="primary" disabled={!text.trim() || listening || phase === 'search'}>
             {phase === 'search' ? t('Looking…', 'খুঁজছি…') : t('Find what I mean', 'আমার কথা বোঝো')}
             <CornerDownLeft size={20} />
           </button>
         </form>
+        <label><input type="checkbox" checked={dictation} onChange={e => { ear.current?.abort(); edit(text); setDictation(e.target.checked) }} />{t('Use browser dictation fallback', 'ব্রাউজারের বিকল্প কণ্ঠলেখা ব্যবহার করো')}</label>
         {phase === 'idle' && !listening && (
           <div className="try-words">
             <span>{t('Try', 'চেষ্টা করো')}</span>

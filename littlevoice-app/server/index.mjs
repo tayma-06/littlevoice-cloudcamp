@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +13,11 @@ import { care } from './care.mjs'
 import { createAdmin, maxVideo, signVideo } from './content.mjs'
 import { prioritize } from './planner.mjs'
 import { interpreter } from './interpreter.mjs'
+import { interpretation, retrieve } from '../src/interpret.mjs'
+import { baseWords } from '../src/vocabulary.mjs'
+import { speechCapabilities, transcribe, speechRuntime } from './speech.mjs'
+import { aiHealth } from './ai-service.mjs'
+import { semanticRanks } from './retrieval.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const maxBytes = 16 * 1024
@@ -136,6 +141,8 @@ export function createApp({
   planner = prioritize,
   personalizer = personalize,
   generator = generateActivity,
+  transcriber = transcribe,
+  ai = { health: aiHealth, semanticRanks },
   adminCode = process.env.LITTLEVOICE_ADMIN_CODE,
 } = {}) {
   if (databasePath !== ':memory:') {
@@ -148,6 +155,20 @@ export function createApp({
   const admin = createAdmin(db.db, adminCode)
   db.prune(now())
 
+  const budgets = new Map()
+  let activeProviders = 0
+  function limitProvider(owner, time) {
+    for (const [id, entry] of budgets) if (time - entry.start >= 60000 && !entry.active) budgets.delete(id)
+    const entry = budgets.get(owner) || { start: time, count: 0, active: 0 }
+    if (activeProviders >= 4 || entry.count >= 20 || entry.active >= 2 || (!budgets.has(owner) && budgets.size >= 1024))
+      throw new RequestError('Please wait before trying again.', 429)
+    entry.count++
+    entry.active++
+    activeProviders++
+    budgets.set(owner, entry)
+    return () => { entry.active--; activeProviders-- }
+  }
+
   async function handle(req, res) {
     checkOrigin(req)
     const url = req.url.split('?')[0]
@@ -158,11 +179,12 @@ export function createApp({
       if (req.method !== 'GET') throw new RequestError('Method not allowed.', 405)
       return sendVideo(res, signVideo(db.db, path.slice(6)))
     }
-    const reading = path === '/state' || path === '/learning/plan'
+    const reading = path === '/state' || path === '/learning/plan' || path === '/speech/status' || path === '/ai/status' || path === '/runtime'
+    if (path === '/runtime' && req.method === 'GET') return send(res, 200, { application: 'littlevoice', version: 'recovery-v1', instance: process.env.LITTLEVOICE_RUN_ID || null })
     if (req.method !== (reading ? 'GET' : 'POST')) throw new RequestError('Method not allowed.', 405)
-    const panel=path.startsWith('/care/')?care:path.startsWith('/speech/')?interpreter:null
+    const panel=path.startsWith('/care/')?care:path.startsWith('/speech/') && !['/speech/status','/speech/transcribe'].includes(path)?interpreter:null
     const media=['/event','/word','/speech/review','/routines'].includes(path)
-    const body=reading ? {} : await readJson(req,media?512*1024:maxBytes)
+    const body=reading ? {} : await readJson(req, path === '/speech/transcribe' ? 1281000 : (media ? 512*1024 : maxBytes))
     if(media && !body?.detail?.audio && !body?.audio && !body?.photo && path!=='/routines' && Buffer.byteLength(JSON.stringify(body))>maxBytes)
       throw new RequestError('Request too large.',413)
     const data = reading || panel ? body : validate(path,body)
@@ -174,11 +196,75 @@ export function createApp({
       if(expected!==undefined && expected!==session.id && path!=='/lock')
         throw new RequestError('The active child has changed. Reload this page.',409)
     }
+    if (path === '/speech/status') {
+      const session = db.session(home, access, time, false)
+      if (!session.unlocked) throw new RequestError('Unlock caregiver access first.', 403)
+      return send(res, 200, { ...(await speechRuntime(process.env)), consent: db.consent(session.id) })
+    }
+    if (path === '/ai/status') {
+      const session = db.session(home, access, time, false)
+      if (!session.unlocked) throw new RequestError('Unlock caregiver access first.', 403)
+      const localAi = await ai.health({ env: process.env }).catch(() => ({ ok: false }))
+      return send(res, 200, { speech: await speechRuntime(process.env), localAi, noPaidApis: process.env.LITTLEVOICE_NO_PAID_APIS === '1', storage: {
+        db: databasePath,
+        aiModelsDir: process.env.LITTLEVOICE_AI_MODELS_DIR || null,
+        aiCacheDir: process.env.LITTLEVOICE_AI_CACHE_DIR || null,
+        aiMediaDir: process.env.LITTLEVOICE_AI_MEDIA_DIR || null,
+      } })
+    }
+    function activeSession() {
+      const session = db.session(home, access, now(), false)
+      if (!req.headers['x-lv-child']) throw new RequestError('Active child is required.', 409)
+      checkProfile(session)
+      return session
+    }
+    if (path === '/speech/transcribe') {
+      const session = activeSession()
+      function permitted() {
+        const current = activeSession()
+        if (current.id !== session.id) throw new RequestError('The active child has changed.', 409)
+        const state = db.snapshot(current, now())
+        if (!state.mic || !state.consent.record) throw new RequestError('A caregiver must enable microphone use and recording permission first.', 403)
+      }
+      permitted()
+      if (speechCapabilities(process.env).stt.provider !== 'faster-whisper')
+        throw new RequestError('Local speech recognition is unavailable.', 503)
+      const release = limitProvider(session.id, time)
+      try {
+        const result = await transcriber(data)
+        permitted()
+        return send(res, 200, result)
+      } finally { release() }
+    }
+    if (path === '/interpret') {
+      const session = activeSession()
+      const release = limitProvider(session.id, time)
+      try {
+        const words = [...baseWords, ...db.words(session.id)]
+        let candidates = retrieve(data.text, words, data.context)
+        const semantic = await ai.semanticRanks(data.text, words, data.context, { env: process.env }).catch(() => ({ status: 'error' }))
+        const ids = [...new Set([...candidates.map(w => w.id), ...(semantic.ids || [])])]
+        candidates = ids.map(id => words.find(w => w.id === id)).filter(Boolean).slice(0, 5)
+        activeSession()
+        const allowCloud = db.consent(session.id).text === true
+        let ranked
+        if (candidates.length > 1) {
+          ranked = await ranker({ text: data.text, candidates: candidates.map(({ id, en, bn, alias }) => ({ id, en, bn, alias })) }, { allowCloud }).catch(() => ({ model: false }))
+        }
+        activeSession()
+        if (allowCloud && !db.consent(session.id).text) throw new RequestError('Text processing permission changed.', 403)
+        const result = interpretation(data.text, [...baseWords, ...db.words(session.id)], data.language, data.context,
+          ranked?.model ? ranked.ids : undefined, candidates.map(w => w.id))
+        return send(res, 200, { ...result, fallback: result.model ? null : (ranked?.telemetry?.status || 'disabled'), retrieval: { semantic: semantic.status || 'skipped' } })
+      } finally { release() }
+    }
     if (path === '/rank') {
       const session = db.session(home, access, time, false)
       checkProfile(session)
       db.checkShortlist(session.id, data)
-      return send(res, 200, await ranker(data))
+      const release = limitProvider(session.id, time)
+      try { return send(res, 200, await ranker(data, { allowCloud: db.consent(session.id).text })) }
+      finally { release() }
     }
     if (path === '/learning/plan' || path === '/generate') {
       const { session, state } = db.transact(() => {
@@ -188,6 +274,7 @@ export function createApp({
         return { session, state: db.snapshot(session, time) }
       })
       setCookies(res, session)
+      const allowCloud = db.consent(session.id).text
       // Only IDs and wording reach these helpers. Photos and recordings stay in the database.
       const { learning, goal } = state
       const words = state.words.map(({ id, en, bn, alias, icon }) => ({ id, en, bn, alias, icon }))
@@ -195,8 +282,8 @@ export function createApp({
         res,
         200,
         reading
-          ? await personalizer(learning, words, { goal })
-          : await generator(data.task, { learning, words, goal }),
+          ? await personalizer(learning, words, { goal, allowCloud })
+          : await generator(data.task, { learning, words, goal }, { allowCloud }),
       )
     }
 
@@ -276,7 +363,29 @@ export function createApp({
   return server
 }
 
+function loadEnvFile(path) {
+  if (!existsSync(path)) return
+  const text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '')
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trimStart().startsWith('#')) continue
+    const index = line.indexOf('=')
+    if (index < 1) continue
+    const key = line.slice(0, index).trim()
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || process.env[key] !== undefined) continue
+    let value = line.slice(index + 1).trim()
+    if (/^(['"]).*\1$/.test(value)) value = value.slice(1, -1)
+    process.env[key] = value
+  }
+}
+
 if (import.meta.main) {
+  loadEnvFile(resolve(root, '../.env'))
+  loadEnvFile(resolve(root, '.env'))
+  for (const key of ['LITTLEVOICE_AI_MODELS_DIR', 'LITTLEVOICE_AI_CACHE_DIR', 'LITTLEVOICE_AI_MEDIA_DIR', 'LITTLEVOICE_AI_VENV']) {
+    const value = process.env[key]
+    const drive = /^[A-Za-z]:[\\/]/.test(value || '')
+    if (value && !drive) console.warn(`Warning: ${key} is not an absolute drive path.`)
+  }
   const server = createApp()
   server.listen(Number(process.env.PORT ?? 4173), '127.0.0.1', () => {
     console.log(`LittleVoice running at http://127.0.0.1:${server.address().port}`)

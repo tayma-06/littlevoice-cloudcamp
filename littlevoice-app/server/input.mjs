@@ -54,7 +54,7 @@ function phrase(body) {
 export const protectedPaths = new Set(['/profile', '/word', '/word/update', '/word/delete', '/review/resolve', '/reset',
   '/child/create','/child/switch','/child/delete','/consent','/report','/routines','/favorite','/refresh','/learning/interest','/learning/difficulty'])
 const eventKinds = new Set(['talk', 'play', 'story', 'adventure', 'confirmed', 'rejected', 'choice', 'answer'])
-export const defaultConsent = {record:false,learn:false,saveAudio:false,camera:false,sharing:false,history:false,sync:false}
+export const defaultConsent = {record:false,learn:false,saveAudio:false,camera:false,sharing:false,history:false,sync:false,speech:false,text:false}
 export const defaultPreferences = {age:'', language:'bn', mode:'mixed', topics:'', baseline:'', notes:'', length:5, volume:85, large:false, reduced:false,reminder:''}
 function choice(value,options) {
   if(!options.includes(value)) invalid()
@@ -87,6 +87,18 @@ function attempt(d) {
 
 export function validate(path, body) {
   switch (path) {
+    case '/interpret': {
+      fields(body, ['text', 'language', 'context'])
+      if (!['en', 'bn'].includes(body.language) || !['none', 'kitchen', 'playground', 'family', 'school'].includes(body.context ?? 'none')) invalid()
+      return { text: text(body.text), language: body.language, context: body.context ?? 'none' }
+    }
+    case '/speech/transcribe': {
+      fields(body, ['audio', 'mimeType', 'language'])
+      if (!['en', 'bn'].includes(body.language) || body.mimeType !== 'audio/wav' ||
+        typeof body.audio !== 'string' || body.audio.length > 4 * 1024 * 1024 || body.audio.length < 16 ||
+        body.audio.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.audio)) invalid()
+      return { audio: body.audio, mimeType: body.mimeType, language: body.language }
+    }
     case '/event': {
       fields(body, ['kind', 'word','detail','tag','result','level'])
       if (!eventKinds.has(body.kind)) invalid()
@@ -154,7 +166,9 @@ export function validate(path, body) {
     }
     case '/consent': {
       fields(body,Object.keys(defaultConsent))
-      for(const key of Object.keys(defaultConsent)) flag(body[key])
+      for(const key of Object.keys(defaultConsent)) {
+        if (body[key] !== undefined && typeof body[key] !== 'boolean') invalid()
+      }
       if((!body.record && (body.learn||body.saveAudio)) || (body.sync&&!body.history)) invalid()
       return body
     }
