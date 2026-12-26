@@ -1,0 +1,10 @@
+{
+  "name": "LittleVoice · আমার কথা",
+  "short_name": "LittleVoice",
+  "lang": "bn",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#9adeff",
+  "theme_color": "#76cefa",
+  "icons": [{"src": "/logo.svg","type": "image/svg+xml","sizes": "any"}]
+}
