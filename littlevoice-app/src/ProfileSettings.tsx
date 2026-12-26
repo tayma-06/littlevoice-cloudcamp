@@ -115,6 +115,7 @@ export function Permissions({state,lang,busy,save}:Tools) {
   const [draft,setDraft]=useState(state.consent)
   const [confirm,setConfirm]=useState(false)
   const labels:Partial<Record<keyof Consent,[string,string]>>={
+    assistant:[t('Caregiver assistant','অভিভাবকের সহকারী'),t('Let the assistant search documents you add and this child’s goal, notes, reviews and practice counts. They stay on this computer. Turning this off deletes the documents.','আপনার যোগ করা নথি এবং শিশুর লক্ষ্য, মন্তব্য, পর্যালোচনা ও অনুশীলনের হিসাব সহকারীকে খুঁজতে দিন। এগুলো এই কম্পিউটারেই থাকে। বন্ধ করলে নথি মুছে যাবে।')],
     text:[t('External text processing','বাইরের সেবায় লেখা প্রক্রিয়াকরণ'),t('Allow a configured external model to process text and approved vocabulary. Local speech and embeddings do not need this.','নির্ধারিত বাইরের মডেলে লেখা ও অনুমোদিত শব্দ পাঠানোর অনুমতি। স্থানীয় কথার স্বীকৃতি ও শব্দ মেলাতে এটি লাগে না।')],
     history:[t('Practice history','অনুশীলনের ইতিহাস'),t('Keep up to 90 days of activities, responses and cues. Save story choices on this browser.','৯০ দিন পর্যন্ত কাজ, উত্তর ও ইশারা রাখুন। এই ব্রাউজারে পছন্দের গল্প রাখুন।')],
     record:[t('Microphone','মাইক্রোফোন'),t('Allow voluntary, short recordings for practice and matching. Stop if the child declines. Dictation only runs on supported devices locally.','শিশুর সম্মতিতে ছোট রেকর্ডিং ও অনুশীলন। শিশু না চাইলে থামুন। সমর্থিত ডিভাইসেই কণ্ঠ থেকে লেখা হবে।')],
@@ -124,7 +125,7 @@ export function Permissions({state,lang,busy,save}:Tools) {
     sync:[t('Offline board and sync','অফলাইন বোর্ড ও সিঙ্ক'),t('Keep custom text and routines in this browser and sync queued activity when reconnected. Photos and recordings stay out of the offline copy.','নিজস্ব লেখা ও রুটিন ব্রাউজারে রাখুন। সংযোগ ফিরলে কাজ সিঙ্ক করুন। ছবি ও অডিও অফলাইনে রাখা হবে না।')],
     sharing:[t('Care team invitations','সহায়তাকারীদের আমন্ত্রণ'),t('Enable invitations. Each person needs a code. Choose their records and recording access separately in Care plan.','আমন্ত্রণ চালু করুন। প্রত্যেকের আলাদা কোড লাগবে। পরিকল্পনা থেকে তথ্য ও অডিও আলাদাভাবে বেছে দিন।')]
   }
-  const serverOnly=['text','learn','saveAudio','sync','sharing']
+  const serverOnly=['assistant','text','learn','saveAudio','sync','sharing']
   const keys=(Object.keys(labels) as (keyof Consent)[]).filter(key=>!browserOnly||!serverOnly.includes(key))
   const withdrawals=keys.filter(k=>state.consent[k]&&!draft[k])
   return <form className="cg-form cg-item" onSubmit={async e=>{

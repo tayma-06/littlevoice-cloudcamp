@@ -54,7 +54,7 @@ function phrase(body) {
 export const protectedPaths = new Set(['/profile', '/word', '/word/update', '/word/delete', '/review/resolve', '/reset',
   '/child/create','/child/switch','/child/delete','/consent','/report','/routines','/favorite','/refresh','/learning/interest','/learning/difficulty'])
 const eventKinds = new Set(['talk', 'play', 'story', 'adventure', 'confirmed', 'rejected', 'choice', 'answer'])
-export const defaultConsent = {record:false,learn:false,saveAudio:false,camera:false,sharing:false,history:false,sync:false,speech:false,text:false}
+export const defaultConsent = {record:false,learn:false,saveAudio:false,camera:false,sharing:false,history:false,sync:false,speech:false,text:false,assistant:false}
 export const defaultPreferences = {age:'', language:'bn', mode:'mixed', topics:'', baseline:'', notes:'', length:5, volume:85, large:false, reduced:false,reminder:''}
 function choice(value,options) {
   if(!options.includes(value)) invalid()
@@ -92,6 +92,9 @@ export function validate(path, body) {
       if (!['en', 'bn'].includes(body.language) || !['none', 'kitchen', 'playground', 'family', 'school'].includes(body.context ?? 'none')) invalid()
       return { text: text(body.text), language: body.language, context: body.context ?? 'none' }
     }
+    case '/ask/question':
+      fields(body, ['question', 'language'])
+      return { question: text(body.question, 300), language: choice(body.language, ['en', 'bn']) }
     case '/speech/transcribe': {
       fields(body, ['audio', 'mimeType', 'language'])
       if (!['en', 'bn'].includes(body.language) || body.mimeType !== 'audio/wav' ||

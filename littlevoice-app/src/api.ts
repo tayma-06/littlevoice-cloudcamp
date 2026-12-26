@@ -9,7 +9,7 @@ export type AttemptDetail = {
   level: number
   audio?: string
 }
-export type Consent = Record<'record'|'learn'|'saveAudio'|'camera'|'history'|'sharing'|'sync', boolean> & { text?: boolean; speech?: boolean }
+export type Consent = Record<'record'|'learn'|'saveAudio'|'camera'|'history'|'sharing'|'sync', boolean> & { text?: boolean; speech?: boolean; assistant?: boolean }
 export type Preferences = {
   age: string
   language: Lang|'mixed'

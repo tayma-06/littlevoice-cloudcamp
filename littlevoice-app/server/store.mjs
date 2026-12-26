@@ -7,6 +7,7 @@ import { RequestError, defaultConsent, defaultPreferences } from './input.mjs'
 import { loadLocalKey, seal, open } from './private.mjs'
 import { initContent, publicContent, report } from './content.mjs'
 import { initCare, dailyPlan, revokeCare, revokeCareAudio } from './care.mjs'
+import { clearAssistant, initAssistant } from './ask.mjs'
 import { initInterpreter, clearSpeech, clearSpeechHistory, speechSummary, validClip } from './interpreter.mjs'
 
 const day = 86_400_000
@@ -62,6 +63,7 @@ export class Households {
       initInterpreter(this.db)
       initCare(this.db)
       initContent(this.db)
+      initAssistant(this.db)
     })
   }
 
@@ -155,6 +157,7 @@ export class Households {
       clearSpeechHistory(this.db,owner)
     }
     if(!consent.sharing && previous.sharing) revokeCare(this.db,owner)
+    if(!consent.assistant && previous.assistant) clearAssistant(this.db,owner)
     const version=randomUUID()
     const value=JSON.stringify(consent)
     this.db.prepare('INSERT INTO permissions(owner,version,consent,at) VALUES(?,?,?,?)').run(owner,version,value,now)

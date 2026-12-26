@@ -4,8 +4,14 @@ const _cache = new Map()
 const CACHE_MAX = 200
 
 function normalize(text) {
-  return String(text || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, ' ').trim()
+  return String(text || '').normalize('NFC').toLowerCase().replace(/['’]/gu, '').replace(/[^\p{L}\p{M}\p{N}\s]+/gu, ' ').trim()
 }
+
+// Embeddings place "I want water" and "I don't want water" close together. A suggestion must agree with what was
+// typed about saying no, so that the app never offers the opposite of what a child means.
+const negative = new Set(('no not never none nothing dont doesnt didnt cant cannot wont isnt arent without na nai nei ' +
+  'না নাই নেই নয় নই নি চাইনা চাইনে খাবনা যাবনা পারিনা').normalize('NFC').split(' '))
+export const refuses = (text) => normalize(text).split(/\s+/).some((word) => negative.has(word))
 
 function cosine(a, b) {
   let dot = 0
@@ -21,7 +27,8 @@ export async function semanticRanks(text, words, context = 'none', options = {})
   if ((env.EMBEDDING_PROVIDER || '').toLowerCase() !== 'sentence-transformers') return { status: 'disabled', ids: [] }
   const query = normalize(text)
   if (!query) return { status: 'empty', ids: [] }
-  const items = words.map((w) => ({ id: w.id, text: [w.en, w.bn, w.alias, ...(w.title || []), context].filter(Boolean).join(' | ') }))
+  const refusal = refuses(text)
+  const items = words.filter((w) => refusal === [w.en, w.bn].some(refuses)).map((w) => ({ id: w.id, text: [w.en, w.bn, w.alias, ...(w.title || []), context].filter(Boolean).join(' | ') }))
   const key = query + '\u0000' + context + '\u0000' + items.map(i => i.id).join(',')
   const hit = _cache.get(key)
   if (hit) return hit

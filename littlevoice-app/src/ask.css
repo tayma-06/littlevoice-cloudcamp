@@ -1,0 +1,154 @@
+.qa {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.qa h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.qa h2 svg {
+  color: var(--purple);
+}
+.qa-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+.qa-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.qa-examples button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+  font-weight: 750;
+  text-align: start;
+}
+.qa-examples button:enabled:hover {
+  border-color: var(--purple);
+}
+.qa-reply {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.qa-reply[data-status='answered'] {
+  border-color: #8fd3b6;
+}
+.cg .qa-question {
+  justify-self: start;
+  padding: 9px 16px;
+  border-radius: 18px 18px 18px 4px;
+  background: #f1edff;
+  color: #4a3684;
+  font-weight: 800;
+}
+.cg .qa-answer {
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1.6;
+}
+.qa-cite {
+  min-width: 26px;
+  height: 26px;
+  margin-inline-start: 5px;
+  padding: 0 6px;
+  border-radius: 13px;
+  background: var(--purple);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 26px;
+  vertical-align: 2px;
+}
+.qa-reply h4 {
+  margin: 4px 0 0;
+}
+.qa-sources {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qa-sources li {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fffaf0;
+}
+.cg .qa-sources summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 9px 14px;
+  color: var(--ink);
+}
+.qa-sources summary svg {
+  color: var(--purple);
+}
+.qa-number {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: #ece4fb;
+  color: #4a3684;
+  font-size: 14px;
+}
+.cg .qa-sources p {
+  padding: 0 16px 14px;
+  color: var(--ink);
+  white-space: pre-line;
+}
+.cg .cg-form > .qa-document {
+  justify-self: stretch;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.qa-document > svg {
+  color: var(--purple);
+}
+.cg .qa-add summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.qa textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 2px solid #d4ad72;
+  border-radius: 15px;
+  background: #fffefd;
+  box-shadow: inset 0 2px 3px #a052201a;
+  font: inherit;
+  font-weight: 650;
+  resize: vertical;
+}
+@media (max-width: 660px) {
+  .qa-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qa-reply {
+    padding: 14px;
+  }
+  .cg .qa-sources summary {
+    flex-wrap: wrap;
+  }
+}

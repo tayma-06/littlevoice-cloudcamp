@@ -541,5 +541,21 @@ export const prompts = {
   "Blue": "en-activity-196.mp3",
   "Brown": "en-activity-197.mp3",
   "Black": "en-activity-198.mp3",
-  "White": "en-activity-199.mp3"
+  "White": "en-activity-199.mp3",
+  "Milo went for a walk.": "en-activity-200.mp3",
+  "মাইলো হাঁটতে বের হলো।": "bn-activity-200.mp3",
+  "Milo giggled and tapped along.": "en-activity-201.mp3",
+  "মাইলো হেসে উঠল আর তালে তালে টোকা দিল।": "bn-activity-201.mp3",
+  "Milo leaned closer to listen.": "en-activity-202.mp3",
+  "মাইলো আরও কাছে গিয়ে কান পাতল।": "bn-activity-202.mp3",
+  "Milo took a deep breath and stepped forward.": "en-activity-203.mp3",
+  "মাইলো গভীর শ্বাস নিয়ে সামনে এগোল।": "bn-activity-203.mp3",
+  "Mimi went for a walk.": "en-activity-204.mp3",
+  "মিমি হাঁটতে বের হলো।": "bn-activity-204.mp3",
+  "Mimi giggled and tapped along.": "en-activity-205.mp3",
+  "মিমি হেসে উঠল আর তালে তালে টোকা দিল।": "bn-activity-205.mp3",
+  "Mimi leaned closer to listen.": "en-activity-206.mp3",
+  "মিমি আরও কাছে গিয়ে কান পাতল।": "bn-activity-206.mp3",
+  "Mimi took a deep breath and stepped forward.": "en-activity-207.mp3",
+  "মিমি গভীর শ্বাস নিয়ে সামনে এগোল।": "bn-activity-207.mp3"
 }

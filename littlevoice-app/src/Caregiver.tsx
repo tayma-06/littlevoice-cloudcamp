@@ -7,6 +7,7 @@ import {
   KeyRound,
   LockKeyhole,
   LogOut,
+  MessageCircleQuestionMark,
   MessageSquareText,
   Pencil,
   Plus,
@@ -24,6 +25,7 @@ import {Permissions, Preferences, Profiles, Report} from './ProfileSettings'
 import {Favorites,TileMedia} from './TileTools'
 import {Interpreter} from './Interpreter'
 import {CarePlan} from './CarePlan'
+import { Ask } from './Ask'
 import {RoutineEditor} from './Activities'
 import './caregiver.css'
 
@@ -37,7 +39,7 @@ type Props = {
   exit: () => void
   label: (id: string) => string
 }
-type Tab = 'activity' | 'learning' | 'review' | 'words' | 'profile' | 'speech' | 'plan' | 'routine'
+type Tab = 'activity' | 'learning' | 'review' | 'words' | 'profile' | 'speech' | 'plan' | 'routine' | 'ask'
 
 function ProfilePicture({ friend }: { friend: string }) {
   const index = Math.max(0, friendIds.indexOf(friend as (typeof friendIds)[number]))
@@ -183,10 +185,11 @@ export function Caregiver({ lang, state, name, stars, post, exit, label,speak }:
     ['speech',t('Interpreter','কথার অভিধান'),AudioLines],
     ['plan',t('Care plan','পরিকল্পনা'),ClipboardList],
     ['routine',t('Routines','রুটিন'),CalendarCheck],
+    ['ask', t('Ask', 'প্রশ্ন'), MessageCircleQuestionMark],
     ['profile', t('Settings', 'সেটিংস'), Settings],
   ]
   // Recordings, sharing and reports have nowhere to go without the local server.
-  const tabs = allTabs.filter(([id]) => !browserOnly || (id !== 'speech' && id !== 'plan'))
+  const tabs = allTabs.filter(([id]) => !browserOnly || (id !== 'speech' && id !== 'plan' && id !== 'ask'))
   const tools={lang,state,busy,save}
   const summary=speech??state.speech
   const phraseFields = (review?: State['reviews'][number], word?: Word) => (
@@ -321,6 +324,7 @@ export function Caregiver({ lang, state, name, stars, post, exit, label,speak }:
       <div className="panel cg-body" data-tab={tab}>
         {tab==='speech' && <Interpreter lang={lang} state={state} speak={speak} onSummary={setSpeech}/>}
         {tab==='plan' && <CarePlan lang={lang} state={state} post={post}/>}
+        {tab==='ask' && <Ask lang={lang} state={state}/>}
         {tab==='learning' && <LearningProfile {...tools} label={label}/>}
         {tab==='routine' && <RoutineEditor lang={lang} state={state} post={post}/>}
 

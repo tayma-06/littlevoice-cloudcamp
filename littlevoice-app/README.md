@@ -33,7 +33,8 @@ On macOS or Linux use `npm` in place of `npm.cmd`. For live editing run `npm run
 8. In **My stars**, choose a friend, dress it up and pick a place. Everything is free to choose. Today's stars add stickers to the scene.
 9. Turn on **Camera activities** in Settings, then try **Play → Look around** with a banana, cup or book. The same permission adds a mirror to published mouth pictures.
 10. Play a few games or choose a story, then open **Caregiver Area → Learning**. Mark a topic **Favorite**, **Hide** or **Keep**, or set the challenge level. **Make a smart pick** and **Surprise me** follow this profile.
-11. For the administrator area, follow the [administrator guide](docs/admin.md).
+11. Open **Caregiver Area → Ask** and type a question such as "How do I invite a therapist?" in either language. Turn on **Caregiver assistant** in Settings to add your own documents and ask about this child's plan.
+12. For the administrator area, follow the [administrator guide](docs/admin.md).
 
 A star means someone chose a message or completed an activity. Topic choices and game answers do not add stars. It provides no measure of speech development.
 
@@ -64,6 +65,12 @@ At the highest noise level the app declines to guess.
 
 **Plan suggestions.** Under **Care plan → Goal**, the planner proposes small changes from attempts that an adult has reviewed. It can suggest more or less help, a level within the approved maximum, a related activity or a new review date. Each suggestion explains its reason and changes nothing until approved. The rules create every suggestion. An optional local Ollama model can only reorder them. It receives activity names, cue settings, levels, dates and counts, with no nickname, goal text or notes. The three-review rule has no clinical validation.
 
+## Caregiver assistant
+
+**Ask** answers an adult's questions from the app guide and shows the source of every answer. With permission it also searches documents the caregiver adds and this child's goal, notes, reviews and practice counts. These never leave the computer. It says so when it finds nothing.
+
+It searches by words without any model and then shows the closest passages. With two local Ollama models it also searches by meaning and writes a short answer. The server checks each sentence against its source and shows the passages instead if a check fails. No model has been evaluated with it yet. See [setup, checks and test results](docs/assistant.md).
+
 ## Adaptive learning
 
 Topic choices, game answers and messages feed a rule-based profile in [learning.mjs](src/learning.mjs). It estimates interests, recurring practice and a challenge level. Games then favor liked topics and show two, three or four pictures. The profile never sets the level of an approved care plan. It is saved only while **Practice history** is on. Otherwise it lasts for the session.
@@ -72,15 +79,15 @@ With `LITTLEVOICE_MODEL` set, a local Ollama model can choose a story, game or r
 
 ## Browser-only demo
 
-Opened from any address other than `localhost` or `127.0.0.1`, the built app keeps one demo profile in the browser's `localStorage` and makes no API calls. The board, activities, routines, reviews and learning profile work. Recordings, photos, the interpreter, care plans, extra children and the administrator area need the local server. The PIN there is a demonstration, because anyone using the browser can read its storage. Serve `dist` over HTTPS. The repository's current `netlify.toml` publishes the original static demo instead.
+Opened from any address other than `localhost` or `127.0.0.1`, the built app keeps one demo profile in the browser's `localStorage` and makes no API calls. The board, activities, routines, reviews and learning profile work. Recordings, photos, the interpreter, care plans, the assistant, extra children and the administrator area need the local server. The PIN there is a demonstration, because anyone using the browser can read its storage. Serve `dist` over HTTPS. The repository's current `netlify.toml` publishes the original static demo instead.
 
 ## Offline use
 
-Open the built app once while the server is running. The board, games, stories, built-in routines and packaged audio then work without it. **Offline board and sync** also keeps custom words and routines in the browser, and sends queued activity once the server returns. Photos and recordings stay out of that copy. The interpreter, camera game, sign videos, caregiver tools and administrator area need the local server. Offline support applies to the production build at port 4173, not the development server.
+Open the built app once while the server is running. The board, games, stories, built-in routines and packaged audio then work without it. **Offline board and sync** also keeps custom words and routines in the browser, and sends queued activity once the server returns. Photos and recordings stay out of that copy. The interpreter, camera game, sign videos, caregiver tools, assistant and administrator area need the local server. Offline support applies to the production build at port 4173, not the development server.
 
 ## Data and testing
 
-Each account can hold ten child profiles with separate data. A random HTTP-only cookie identifies the account, and the caregiver PIN protects settings, recordings, the dictionary and deletion. Records live in SQLite under `.littlevoice/`. Recordings, sound patterns, goals, notes, photos and routines are encrypted with a key in the same folder. Names, board phrases and review text are readable. Anyone with access to the whole folder can read everything.
+Each account can hold ten child profiles with separate data. A random HTTP-only cookie identifies the account, and the caregiver PIN protects settings, recordings, the dictionary and deletion. Records live in SQLite under `.littlevoice/`. Recordings, sound patterns, goals, notes, photos, routines and assistant documents are encrypted with a key in the same folder. Names, board phrases and review text are readable. Anyone with access to the whole folder can read everything.
 
 Turning off a permission deletes the data it covers. Settings can also delete one child or the whole account. Delete before clearing cookies, because clearing cookies alone leaves data on disk. LittleVoice makes no backups. Copies you make yourself are not covered by deletion. See [API and retention details](server/README.md).
 

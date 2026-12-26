@@ -6,6 +6,19 @@ export const defaultGrokModel = 'grok-3-mini-fast-latest'
 const safeModel = (value) => typeof value === 'string' && /^[a-zA-Z0-9._:-]+$/.test(value) ? value : ''
 let geminiModelCache = { key: '', model: '', at: 0 }
 
+export const ollamaBase = (env = process.env) =>
+  (env.OLLAMA_URL || ollamaEndpoint).trim().replace(/\/+$/, '').replace(/\/api\/chat$/, '')
+
+// Text stays private only if the address is this computer and Ollama does not pass it on to a hosted model.
+export function onThisDevice(url) {
+  try {
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+export const hostedModel = (model) => /[:-]cloud$/i.test(model)
+
 export function configuredLlmProvider(env = process.env) {
   const provider = (env.LLM_PROVIDER || '').toLowerCase()
   if (provider === 'gemini') return env.GEMINI_API_KEY ? 'gemini' : (safeModel(env.LITTLEVOICE_MODEL) ? 'ollama' : 'none')
@@ -71,7 +84,8 @@ export async function resolveProvider(env = process.env, allowCloud = false, opt
 export async function callOllama(config, { model, fetchImpl = globalThis.fetch, env = globalThis.process?.env || {} } = {}) {
   const url = (env.OLLAMA_URL || ollamaEndpoint).replace(/\/$/, '')
   const endpoint = url.endsWith('/api/chat') ? url : url + '/api/chat'
-  const timeout = Math.max(1000, Number(env.LLM_TIMEOUT_MS || env.LITTLEVOICE_LLM_TIMEOUT_MS || 30000))
+  const limit = Number(env.LLM_TIMEOUT_MS || env.LITTLEVOICE_LLM_TIMEOUT_MS || 30000)
+  const timeout = Math.max(1000, limit, config.timeout || 0)
   const response = await fetchImpl(endpoint, {
     method: 'POST',
     redirect: 'error',
@@ -80,7 +94,7 @@ export async function callOllama(config, { model, fetchImpl = globalThis.fetch, 
     body: JSON.stringify({
       model,
       stream: false,
-      options: { temperature: 0, num_predict: config.maxTokens || 200 },
+      options: { temperature: 0, num_predict: config.maxTokens || 200, ...(config.context && { num_ctx: config.context }) },
       messages: [
         { role: 'system', content: config.system },
         { role: 'user', content: config.user },

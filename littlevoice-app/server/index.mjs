@@ -18,6 +18,7 @@ import { baseWords } from '../src/vocabulary.mjs'
 import { speechCapabilities, transcribe, speechRuntime } from './speech.mjs'
 import { aiHealth } from './ai-service.mjs'
 import { semanticRanks } from './retrieval.mjs'
+import { assistantDocuments, createAssistant, library, listDocuments, saveVectors } from './ask.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const maxBytes = 16 * 1024
@@ -143,6 +144,7 @@ export function createApp({
   generator = generateActivity,
   transcriber = transcribe,
   ai = { health: aiHealth, semanticRanks },
+  assistant = createAssistant(),
   adminCode = process.env.LITTLEVOICE_ADMIN_CODE,
 } = {}) {
   if (databasePath !== ':memory:') {
@@ -182,10 +184,10 @@ export function createApp({
     const reading = path === '/state' || path === '/learning/plan' || path === '/speech/status' || path === '/ai/status' || path === '/runtime'
     if (path === '/runtime' && req.method === 'GET') return send(res, 200, { application: 'littlevoice', version: 'recovery-v1', instance: process.env.LITTLEVOICE_RUN_ID || null })
     if (req.method !== (reading ? 'GET' : 'POST')) throw new RequestError('Method not allowed.', 405)
-    const panel=path.startsWith('/care/')?care:path.startsWith('/speech/') && !['/speech/status','/speech/transcribe'].includes(path)?interpreter:null
-    const media=['/event','/word','/speech/review','/routines'].includes(path)
+    const panel=path.startsWith('/care/')?care:path.startsWith('/speech/') && !['/speech/status','/speech/transcribe'].includes(path)?interpreter:path.startsWith('/ask/') && path!=='/ask/question'?assistantDocuments:null
+    const media=['/event','/word','/speech/review','/routines','/ask/add'].includes(path)
     const body=reading ? {} : await readJson(req, path === '/speech/transcribe' ? 1281000 : (media ? 512*1024 : maxBytes))
-    if(media && !body?.detail?.audio && !body?.audio && !body?.photo && path!=='/routines' && Buffer.byteLength(JSON.stringify(body))>maxBytes)
+    if(media && !body?.detail?.audio && !body?.audio && !body?.photo && !['/routines','/ask/add'].includes(path) && Buffer.byteLength(JSON.stringify(body))>maxBytes)
       throw new RequestError('Request too large.',413)
     const data = reading || panel ? body : validate(path,body)
     const time = now()
@@ -212,6 +214,12 @@ export function createApp({
         aiMediaDir: process.env.LITTLEVOICE_AI_MEDIA_DIR || null,
       } })
     }
+    function keepVectors(permitted) {
+      return (forms) => {
+        permitted()
+        db.transact(() => saveVectors(db.db, forms))
+      }
+    }
     function activeSession() {
       const session = db.session(home, access, now(), false)
       if (!req.headers['x-lv-child']) throw new RequestError('Active child is required.', 409)
@@ -234,6 +242,29 @@ export function createApp({
         const result = await transcriber(data)
         permitted()
         return send(res, 200, result)
+      } finally { release() }
+    }
+    if (path === '/ask/question') {
+      const session = activeSession()
+      const personal = db.consent(session.id).assistant
+      function permitted() {
+        const current = activeSession()
+        if (!current.unlocked) throw new RequestError('Unlock caregiver access first.', 403)
+        if (current.id !== session.id) throw new RequestError('The active child has changed.', 409)
+        const consent = db.consent(session.id)
+        if (personal && !consent.assistant) throw new RequestError('The assistant permission changed.', 403)
+        return consent
+      }
+      const consent = permitted()
+      const release = limitProvider(session.id, time)
+      try {
+        const passages = db.transact(() => {
+          db.prune(time)
+          db.db.prepare('INSERT INTO audit(owner,path,at) VALUES(?,?,?)').run(session.id, path, time)
+          return library(db.db, session.id, consent, time)
+        })
+        const { name } = db.db.prepare('SELECT name FROM households WHERE id=?').get(session.id)
+        return send(res, 200, await assistant.answer({ ...data, name, passages, permitted, store: keepVectors(permitted) }))
       } finally { release() }
     }
     if (path === '/interpret') {
@@ -318,6 +349,17 @@ export function createApp({
     if (path === '/care/propose') {
       const { proposals, goal } = result.state
       return send(res, 200, await planner(proposals, goal))
+    }
+    if (path === '/ask/list') void assistant.warm?.()
+    if (path === '/ask/add') {
+      // The document is saved already. If no model answers now, the next question tries again.
+      const { id } = result.session
+      const permitted = () => {
+        if (!db.consent(id).assistant) throw new RequestError('The assistant permission changed.', 403)
+      }
+      const documents = library(db.db, id, db.consent(id), time).filter((passage) => passage.kind === 'document')
+      await assistant.index(documents, keepVectors(permitted))
+      return send(res, 200, listDocuments(db.db, id, db.consent(id)))
     }
     send(res, 200, result.state)
   }

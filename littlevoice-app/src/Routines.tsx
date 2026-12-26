@@ -1,18 +1,7 @@
 import { steps } from './activityContent.mjs'
 import { useState, type FormEvent } from 'react'
-import {
-  ArrowLeft,
-  Check,
-  ListChecks,
-  Moon,
-  Pencil,
-  Plus,
-  Shirt,
-  Sparkles,
-  Trash2,
-  Volume2,
-} from 'lucide-react'
-import { Picture } from './words'
+import { ArrowLeft, Check, Pencil, Plus, Trash2, Volume2 } from 'lucide-react'
+import { RoutineArt } from './RoutineArt'
 import { stopSpeech } from './speech'
 import { suggest } from './suggest'
 import type { Theme } from './api'
@@ -23,21 +12,21 @@ const routines: Choice[] = [
     'book',
     ['Pack my school bag', 'স্কুলের ব্যাগ গোছাই'],
     ['Get ready for school.', 'স্কুলে যাওয়ার প্রস্তুতি নিই।'],
-    <img src="/adventure.webp" alt="" />,
+    <RoutineArt icon="bag" />,
   ],
   [
     'food',
     ['Snack time', 'নাশতার সময়'],
     ['Ask for a favorite snack.', 'পছন্দের নাশতা চাই।'],
-    <Picture icon="milk" />,
+    <RoutineArt icon="snack" />,
   ],
-  ['rest', ['Time for bed', 'ঘুমের সময়'], ['Wind down for the night.', 'ঘুমের জন্য তৈরি হই।'], <Moon />],
-  ['happy', ['Get dressed', 'জামা পরি'], ['Choose clothes for today.', 'আজ কী পরব তা বেছে নিই।'], <Shirt />],
+  ['rest', ['Time for bed', 'ঘুমের সময়'], ['Wind down for the night.', 'ঘুমের জন্য তৈরি হই।'], <RoutineArt icon="rest" />],
+  ['happy', ['Get dressed', 'জামা পরি'], ['Choose clothes for today.', 'আজ কী পরব তা বেছে নিই।'], <RoutineArt icon="shirt" />],
   [
     'water',
     ['Brush my teeth', 'দাঁত মাজি'],
     ['Get ready at the sink.', 'দাঁত মাজার প্রস্তুতি নিই।'],
-    <Sparkles />,
+    <RoutineArt icon="brush" />,
   ],
 ]
 const routineForTheme: Record<Theme, number> = {
@@ -66,13 +55,7 @@ function stepIcon(line: string) {
   return matches.find(([pattern]) => pattern.test(line))?.[1] ?? 'step'
 }
 function StepPicture({ icon, n }: { icon: string; n: number }) {
-  return icon === 'shirt' ? (
-    <Shirt className="word-picture" />
-  ) : icon === 'step' ? (
-    <strong>{n}</strong>
-  ) : (
-    <Picture icon={icon} />
-  )
+  return icon === 'step' ? <strong>{n}</strong> : <RoutineArt icon={icon} />
 }
 
 export function Adventure({ state, lang, speak, observe, onComplete }: Props) {
@@ -98,7 +81,7 @@ export function Adventure({ state, lang, speak, observe, onComplete }: Props) {
       'yes',
       [name, name],
       [steps[0], steps[0]],
-      <ListChecks />,
+      <RoutineArt icon="list" />,
     ]),
   ]
   const routine = entries.findIndex((_, i) => routineId(i) === selection)
@@ -189,7 +172,7 @@ export function Adventure({ state, lang, speak, observe, onComplete }: Props) {
           ['rest', t('I need a break', 'আমি একটু বিশ্রাম চাই')],
         ].map(([icon, label]) => (
           <button key={icon} onClick={() => speak(label)}>
-            <Picture icon={icon} />
+            <RoutineArt icon={icon} />
             {label}
           </button>
         ))}

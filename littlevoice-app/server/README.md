@@ -18,6 +18,9 @@ The server binds to IPv4 loopback. Use the same hostname and browser profile eac
 | `LITTLEVOICE_KEY_FILE` | `.littlevoice/media.key` | 32-byte key for encrypted fields. Created on first use. Losing it makes those fields unreadable. |
 | `LITTLEVOICE_ADMIN_CODE` | Generated in `.littlevoice/admin-code.txt` | Administrator code with at least 12 characters. In-memory servers have no administrator unless this is set. |
 | `LITTLEVOICE_MODEL` | Unset | Optional name of an installed model served by local Ollama at `127.0.0.1:11434` |
+| `RAG_EMBEDDING_PROVIDER` | Value of `EMBEDDING_PROVIDER` | Meaning search for the caregiver assistant. Use `ollama` or `sentence-transformers`. Ignored unless the model runs on this computer. |
+| `RAG_EMBEDDING_MODEL` | `bge-m3` | Ollama embedding model for the assistant |
+| `RAG_MIN_SIMILARITY` | Depends on the model | Similarity from 0 to 1 that a passage needs to count as related |
 
 ## Sessions and storage
 
@@ -31,17 +34,17 @@ A caregiver should set the PIN on first use. Whoever sets the first PIN controls
 * `choice` and `answer` events hold a fixed topic, a result and a level, with no free text. They follow the same `history` permission and are left out of care team records. `learning_overrides` keeps the caregiver's topic and level decisions until the child is deleted.
 * Pending reviews expire after 30 days, with a limit of 50. The latest 200 interpreter decisions and the request log expire after 90 days. The request log contains only the route and time.
 * Dictionary examples, tile photos and tile recordings remain until removed.
-* Turning off `learn` deletes the dictionary. Turning off `saveAudio` deletes recordings and keeps confirmed sound patterns. Turning off `history` deletes events and interpreter decisions. Turning off `sharing` revokes every invitation.
-* AES-256-GCM protects recordings, sound patterns, dictionary labels, photos, goals, notes, routines and profile preferences. The key sits beside the database, so this does not protect against someone who copies the whole folder. Nicknames, board phrases, events and review text are stored as readable text.
+* Turning off `learn` deletes the dictionary. Turning off `saveAudio` deletes recordings and keeps confirmed sound patterns. Turning off `history` deletes events and interpreter decisions. Turning off `sharing` revokes every invitation. Turning off `assistant` deletes its documents.
+* AES-256-GCM protects recordings, sound patterns, dictionary labels, photos, goals, notes, routines, profile preferences and assistant documents. The key sits beside the database, so this does not protect against someone who copies the whole folder. Nicknames, board phrases, events and review text are stored as readable text.
 * SQLite `secure_delete` overwrites removed rows. The app creates no backups.
 
 Do not expose the server publicly or store sensitive child data. A production service would need stronger identity, consent, storage protection, recovery and retention controls.
 
 ## Request contract
 
-Use same-origin requests with cookies. Every POST takes a JSON object with `Content-Type: application/json`. The server limits a request body to 16 KiB, or 512 KiB on the routes that accept a photo, recording or routine list. It accepts only documented fields and normalizes text to NFC. Phrase, alias, attempt and ranking text fields allow up to 100 Unicode code points. Bangla and alias fields may be empty. Identifiers and icons allow 1–64 ASCII letters, digits, underscores or hyphens.
+Use same-origin requests with cookies. Every POST takes a JSON object with `Content-Type: application/json`. The server limits a request body to 16 KiB, or 512 KiB on the routes that accept a photo, recording, routine list or document. It accepts only documented fields and normalizes text to NFC. Phrase, alias, attempt and ranking text fields allow up to 100 Unicode code points. Bangla and alias fields may be empty. Identifiers and icons allow 1–64 ASCII letters, digits, underscores or hyphens.
 
-Successful routes return the updated state, except `/rank`, `/care/*`, `/speech/*` and `/admin/*`. Timestamps use milliseconds since the Unix epoch. The `words` list contains only approved custom additions. The shared starter board is in [src/vocabulary.mjs](../src/vocabulary.mjs).
+Successful routes return the updated state, except `/rank`, `/care/*`, `/speech/*`, `/ask/*` and `/admin/*`. Timestamps use milliseconds since the Unix epoch. The `words` list contains only approved custom additions. The shared starter board is in [src/vocabulary.mjs](../src/vocabulary.mjs).
 
 The state also includes `childId`, `consent`, `consentVersion`, `preferences`, `favorites`, `routines`, `friend`, `outfit`, `scene`, `plan`, `learning` and `content`. `learning` is the profile derived from saved events. `content` holds published wording, guides and signs and the list of resting activities. An unlocked caregiver additionally receives `children`, `consentHistory`, `speech` totals and pending `reviews`.
 
@@ -66,7 +69,7 @@ The state also includes `childId`, `consent`, `consentVersion`, `preferences`, `
 | Route | Body and behavior |
 | --- | --- |
 | `POST /api/profile` | Send `name` (1–40 code points), `goal` (integer 1–10) and optional `preferences`. |
-| `POST /api/consent` | Send all seven booleans: `record`, `learn`, `saveAudio`, `camera`, `history`, `sync` and `sharing`. Withdrawal deletes the related data. |
+| `POST /api/consent` | Send a boolean for each permission: `record`, `learn`, `saveAudio`, `camera`, `history`, `sync`, `sharing`, `speech`, `text` and `assistant`. Withdrawal deletes the related data. |
 | `POST /api/child/create` | Send `name`. The new child becomes active. |
 | `POST /api/child/switch`, `POST /api/child/delete` | Send `id`. Only the active child can be deleted. |
 | `POST /api/routines` | Send the full `routines` list, up to eight routines with one to eight steps. |
@@ -94,6 +97,19 @@ These routes require the caregiver session. Except for `play`, they work on a 14
 | `POST /api/speech/play` | Send `id` to retrieve a saved recording. |
 
 Goals, invitations, reviews and notes use `/api/care/*`. See the [care plan guide](../docs/care-plan.md#implementation).
+
+### Caregiver assistant
+
+These routes require the caregiver session and work on the active child. Except for `question`, they return `enabled`, `limit` and the list of `documents`. See [how the assistant works](../docs/assistant.md).
+
+| Route | Body and behavior |
+| --- | --- |
+| `POST /api/ask/list` | Send `{}` to list documents. |
+| `POST /api/ask/add` | Requires the `assistant` permission. Send `title` (up to 100 code points) and `text` (up to 20,000). Limit of ten documents. |
+| `POST /api/ask/delete` | Requires the `assistant` permission. Send `id` to remove a document and its vectors. |
+| `POST /api/ask/question` | Send `question` (up to 300 code points) and `language` (`en` or `bn`). Without the permission, only the app guide is searched. A question in Bangla script is always answered in Bangla. |
+
+A reply has a `status` of `answered`, `passages` or `not_found`. Each item in `answer` has `text` and the numbers of its `sources`. `search` is `meaning` or `words`, and `model` names the model and says whether it is `local`. With `passages`, `reason` is `no_model`, `model_error` or `unsupported`. An unsupported answer failed the server's checks and is not returned.
 
 ### Administrator
 

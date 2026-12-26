@@ -350,6 +350,12 @@ function notesFor(db, { owner, grant }) {
     }))
 }
 
+// Read-only records for the caregiver assistant. Only the owning account can reach them.
+export function careRecords(db, owner, consent) {
+  const scope = { owner, grant: null, audio: false, consent }
+  return { goal: goalFor(db, owner), notes: notesFor(db, scope), events: eventsFor(db, scope) }
+}
+
 function readyCount(goal, events) {
   if (!goal) return 0
   return events.filter(

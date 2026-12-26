@@ -187,7 +187,7 @@
   top: 0;
   transform: rotate(-12deg);
 }
-.choice-art svg:first-child {
+.choice-art svg.lucide:first-child {
   width: 43%;
   height: 64%;
   left: -3%;
@@ -403,9 +403,18 @@
 .act-practice {
   margin: 20px auto 28px;
 }
-.act-practice .word-picture {
+.act-practice .word-picture,
+.act-practice .routine-art {
   width: 132px;
   height: 132px;
+}
+.act-practice .routine-art {
+  animation: routine-float 3s ease-in-out infinite;
+}
+@keyframes routine-float {
+  50% {
+    transform: translateY(-7px) rotate(-3deg);
+  }
 }
 .act-practice .secondary {
   color: var(--tone);
@@ -493,9 +502,27 @@
   font-weight: 850;
 }
 .routine-track .word-picture,
-.routine-requests .word-picture {
+.routine-requests .word-picture,
+.routine-track .routine-art,
+.routine-requests .routine-art {
   width: 36px;
   height: 36px;
+}
+.routine-track button .routine-art,
+.routine-requests button .routine-art {
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.35, 1.6);
+}
+.routine-track button:hover .routine-art,
+.routine-requests button:hover .routine-art {
+  transform: rotate(-8deg) scale(1.18);
+}
+.routine-track button[aria-pressed='true'] .routine-art {
+  animation: routine-pop 0.45s ease;
+}
+@keyframes routine-pop {
+  40% {
+    transform: scale(1.35) rotate(8deg);
+  }
 }
 .routine-track .lucide-check {
   position: absolute;
@@ -563,7 +590,8 @@
   align-items: center;
   gap: 12px;
 }
-.routine-line .word-picture {
+.routine-line .word-picture,
+.routine-line .routine-art {
   width: 45px;
   height: 45px;
 }

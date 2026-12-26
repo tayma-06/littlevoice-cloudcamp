@@ -145,7 +145,7 @@ export async function browserRequest(path: string, body: object = {}): Promise<u
       break
     case '/consent': {
       const consent = { ...state.consent, ...data } as Consent
-      if (consent.learn || consent.saveAudio || consent.sync || consent.sharing || consent.text || consent.speech)
+      if (consent.learn || consent.saveAudio || consent.sync || consent.sharing || consent.text || consent.speech || consent.assistant)
         throw new ApiError('This permission needs the local server.', 503)
       state.consent = consent
       if (!consent.history) state.events = []
